@@ -1,61 +1,38 @@
 #include "RaidZeroLib/api/Utility/Math.hpp"
+#include <cmath>
 
 namespace rz {
 
-QAngularSpeed linearToWheelVelocity(QSpeed velocity, QLength wheelDiameter) {
-    return velocity / (wheelDiameter / 2) * radian;
+double constrainAngle360(double angle) noexcept {
+    return angle - 360.0 * std::floor(angle * (1.0 / 360.0));
 }
 
-QSpeed wheelToLinearVelocity(QAngularSpeed velocity, QLength wheelDiameter) {
-    return (wheelDiameter / 2) * velocity / radian;
+double constrainAngle180(double angle) noexcept {
+    return angle - 360.0 * std::floor((angle + 180.0) * (1.0 / 360.0));
 }
 
-double constrainAngle360(double iAngle) {
-    return iAngle - 360.0 * std::floor(iAngle * (1.0 / 360.0));
+au::QuantityD<au::Radians> constrainAngle360(au::QuantityD<au::Radians> angle) noexcept {
+    return au::degrees(constrainAngle360(angle.in(au::degrees)));
 }
 
-double constrainAngle180(double iAngle) {
-    return iAngle - 360.0 * std::floor((iAngle + 180.0) * (1.0 / 360.0));
+au::QuantityD<au::Radians> constrainAngle180(au::QuantityD<au::Radians> angle) noexcept {
+    return au::degrees(constrainAngle180(angle.in(au::degrees)));
 }
 
-QAngle constrainAngle360(QAngle iAngle) {
-    return constrainAngle360(iAngle.convert(degree)) * degree;
-}
-
-QAngle constrainAngle180(QAngle iAngle) {
-    return constrainAngle180(iAngle.convert(degree)) * degree;
-}
-
-double sinc(double x) {
+double sinc(double x) noexcept {
     if (std::abs(x) < 1e-9) {
-        return 1.0 - 1.0 / 6.0 * x * x;
-    } else {
-        return std::sin(x) / x;
+        return 1.0 - x * x / 6.0;
     }
+    return std::sin(x) / x;
 }
 
-std::optional<std::pair<double, double>> quadraticFormula(double a, double b, double c) {
-    double discriminant = b * b - 4 * a * c;
-    if (discriminant == 0) {
-        return std::make_pair(-b / (2 * a), -b / (2 * a));
-    } else if (discriminant > 0) {
-        return std::make_pair((-b - std::sqrt(discriminant)) / (2 * a), (-b + std::sqrt(discriminant)) / (2 * a));
+std::optional<std::pair<double, double>> quadraticFormula(double a, double b, double c) noexcept {
+    const double discriminant = b * b - 4 * a * c;
+    if (discriminant < 0) {
+        return std::nullopt;
     }
-
-    return std::nullopt;
-}
-
-std::pair<QSpeed, QSpeed> wheelForwardKinematics(QSpeed linearVelocity, QCurvature curvature, QLength wheelTrack) {
-    const auto left = linearVelocity * (2 + curvature.convert(radpm) * wheelTrack.convert(meter)) / 2;
-    const auto right = linearVelocity * (2 - curvature.convert(radpm) * wheelTrack.convert(meter)) / 2;
-    return {left, right};
-}
-
-std::pair<QAcceleration, QAcceleration> wheelForwardKinematics(QAcceleration linearAcceleration, QCurvature curvature,
-                                                               QLength wheelTrack) {
-    const auto left = linearAcceleration * (2 + curvature.convert(radpm) * wheelTrack.convert(meter)) / 2;
-    const auto right = linearAcceleration * (2 - curvature.convert(radpm) * wheelTrack.convert(meter)) / 2;
-    return {left, right};
+    const double root = std::sqrt(discriminant);
+    return std::make_pair((-b - root) / (2 * a), (-b + root) / (2 * a));
 }
 
 } // namespace rz

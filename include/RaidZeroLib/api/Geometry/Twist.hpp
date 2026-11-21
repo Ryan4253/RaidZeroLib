@@ -1,34 +1,66 @@
 #pragma once
-#include "okapi/api/units/QAngle.hpp"
-#include "okapi/api/units/QLength.hpp"
+#include "au/au.hpp"
 
 namespace rz {
-using namespace okapi;
 
+/**
+ * @brief Differential motion (twist) in SE(2) space.
+ *
+ * `Twist` represents an infinitesimal rigid-body motion consisting of translational
+ * displacements `dX`, `dY` (in meters) and a rotational displacement `dTheta`
+ * (in radians). It is typically used with the SE(2) exponential and logarithmic
+ * maps (`Pose::exp`, `Pose::log`) to integrate or extract small motions between poses.
+ *
+ * All angular quantities are normalized to (-180, 180] degrees.
+ */
 class Twist {
     public:
-    Twist(QLength dX, QLength dY, QAngle dTheta);
+    /**
+     * @brief Constructs a twist with translational and rotational components.
+     *
+     * @param dx Translational displacement along the X-axis (meters).
+     * @param dy Translational displacement along the Y-axis (meters).
+     * @param dtheta Rotational displacement (radians).
+     */
+    Twist(au::QuantityD<au::Meters> dx, au::QuantityD<au::Meters> dy, au::QuantityD<au::Radians> dtheta) noexcept;
 
-    Twist(const Twist& rhs);
+    /**
+     * @brief Differential translation along X.
+     *
+     * @return Displacement in meters.
+     */
+    au::QuantityD<au::Meters> dX() const noexcept;
 
-    ~Twist() = default;
+    /**
+     * @brief Differential translation along Y.
+     *
+     * @return Displacement in meters.
+     */
+    au::QuantityD<au::Meters> dY() const noexcept;
 
-    QLength dX() const;
+    /**
+     * @brief Differential rotation about +Z (right-handed, CCW positive).
+     *
+     * @return Angular displacement in radians, normalized to (-π, π].
+     */
+    au::QuantityD<au::Radians> dTheta() const noexcept;
 
-    QLength dY() const;
-
-    QAngle dTheta() const;
-
-    bool operator==(const Twist& rhs) const;
-
-    bool operator!=(const Twist& rhs) const;
-
-    void operator=(const Twist& rhs);
+    /**
+     * @brief Approximate equality check with tight tolerance.
+     *
+     * Compares translational and rotational components with a tolerance
+     * of ~1e-9 m and ~1e-9 rad respectively, using `Point::isApprox`
+     * and `Rotation::isApprox`.
+     *
+     * @param rhs Twist to compare with.
+     * @return `true` if both translations and rotation are approximately equal.
+     */
+    bool isApprox(const Twist& rhs) const noexcept;
 
     private:
-    QLength dx{0.0};
-    QLength dy{0.0};
-    QAngle dtheta{0.0};
+    au::QuantityD<au::Meters> dx = au::ZERO;
+    au::QuantityD<au::Meters> dy = au::ZERO;
+    au::QuantityD<au::Radians> dtheta = au::ZERO;
 };
 
 } // namespace rz

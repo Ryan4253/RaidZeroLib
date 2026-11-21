@@ -3,11 +3,14 @@
 
 namespace rz {
 
+/// @brief What field control (or a competition switch) currently allows the robot to do.
+enum class CompetitionMode { Disabled, Autonomous, Driver };
+
 /**
- * @brief The two things the runtime needs from the outside world: a clock and a way to wait.
+ * @brief What the runtime needs from the outside world: a clock, a way to wait, and the competition mode.
  *
  * `impl/Pros/Runtime/ProsPlatform` implements this on the V5; `impl/Simulation/Runtime/SimulationPlatform` is a fake
- * clock for host tests, where waiting simply advances time.
+ * for host tests, where waiting simply advances time and the mode is set by the test.
  */
 class Platform {
   public:
@@ -18,6 +21,9 @@ class Platform {
 
     /// @brief Blocks until `now() >= time`. Returns immediately if that time has passed.
     virtual void sleepUntil(Time time) = 0;
+
+    /// @brief The mode field control is in right now.
+    [[nodiscard]] virtual CompetitionMode competitionMode() const = 0;
 };
 
 }  // namespace rz

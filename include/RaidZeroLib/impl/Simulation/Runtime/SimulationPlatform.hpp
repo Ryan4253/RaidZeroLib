@@ -14,11 +14,16 @@ class SimulationPlatform final : public Platform {
         }
     }
 
+    [[nodiscard]] CompetitionMode competitionMode() const override { return mode; }
+
+    void setCompetitionMode(CompetitionMode newMode) { mode = newMode; }
+
     /// @brief Advances the clock without sleeping, e.g. to simulate a slow tick.
     void advance(Duration duration) { time += duration; }
 
   private:
     Time time{};
+    CompetitionMode mode = CompetitionMode::Disabled;
 };
 
 }  // namespace rz

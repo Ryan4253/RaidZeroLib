@@ -1,6 +1,5 @@
 #pragma once
 
-// corral is vendored third-party code: silence warnings that originate inside it.
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-parameter"
@@ -13,12 +12,13 @@
 
 namespace rz {
 
-/// @brief A coroutine. Lazy: nothing runs until it is co_awaited (directly or via anyOf/allOf).
+/// @brief Lazy: nothing runs until it is co_awaited.
 template <class T = void>
 using Task = corral::Task<T>;
 
 using corral::allOf;
 using corral::anyOf;
 using corral::noncancellable;
+using corral::suspendForever;
 
 }  // namespace rz

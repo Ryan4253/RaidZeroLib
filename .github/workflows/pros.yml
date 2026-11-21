@@ -13,10 +13,11 @@ jobs:
         with:
           access_token: ${{ secrets.DOCS_TOKEN }}
 
-      - name: Install GNU Arm Embedded Toolchain
-        uses: ryanwinter/arm-none-eabi-gcc@v2.0.4
-        with:
-          release: 10.3-2021.10
+      - name: Install Arm GNU Toolchain 15.2.rel1
+        run: |
+          wget -q https://developer.arm.com/-/media/Files/downloads/gnu/15.2.rel1/binrel/arm-gnu-toolchain-15.2.rel1-x86_64-arm-none-eabi.tar.xz
+          tar xf arm-gnu-toolchain-15.2.rel1-x86_64-arm-none-eabi.tar.xz -C $HOME
+          echo "$HOME/arm-gnu-toolchain-15.2.rel1-x86_64-arm-none-eabi/bin" >> $GITHUB_PATH
 
       - name: Install PROS
         run: pip install pros-cli

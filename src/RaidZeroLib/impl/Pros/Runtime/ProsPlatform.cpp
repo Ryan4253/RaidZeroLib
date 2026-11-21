@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 
+#include "pros/misc.h"
 #include "pros/rtos.hpp"
 
 namespace rz {
@@ -15,6 +16,13 @@ void ProsPlatform::sleepUntil(Time time) {
     if (wait > 0) {
         pros::delay(static_cast<std::uint32_t>(wait));
     }
+}
+
+CompetitionMode ProsPlatform::competitionMode() const {
+    if (pros::c::competition_is_disabled()) {
+        return CompetitionMode::Disabled;
+    }
+    return pros::c::competition_is_autonomous() ? CompetitionMode::Autonomous : CompetitionMode::Driver;
 }
 
 }  // namespace rz

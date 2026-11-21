@@ -120,6 +120,9 @@ class Runtime {
     /// Use it as the key for per-tick caches (a new runtime restarts `tickCount()` at 0).
     [[nodiscard]] static std::uint64_t tickId() noexcept { return tickId_; }
     [[nodiscard]] Duration period() const noexcept { return config.period; }
+    /// @brief The competition mode field control is in right now.
+    [[nodiscard]] CompetitionMode competitionMode() const { return platform.competitionMode(); }
+
     /// @brief Where the coroutine most recently resumed by a tick stage was waiting. For diagnostics.
     [[nodiscard]] const std::source_location& lastResumed() const noexcept { return lastResumed_; }
 

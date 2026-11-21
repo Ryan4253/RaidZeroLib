@@ -1,139 +1,113 @@
 #include "RaidZeroLib/api/Geometry/Pose.hpp"
+#include "RaidZeroLib/api/Geometry/Transform.hpp"
+#include "RaidZeroLib/api/Geometry/Twist.hpp"
+#include <functional>
 
 namespace rz {
 
-Pose::Pose(const Translation& iTranslation, const Rotation& iRotation)
-    : translation(iTranslation), rotation(iRotation) {
+Pose::Pose(const Point& point, const Rotation& rotation) noexcept : point(point), rotation(rotation) {
 }
 
-Pose::Pose(QLength iX, QLength iY, const Rotation& iRotation) : translation(iX, iY), rotation(iRotation) {
+Pose::Pose(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y, const Rotation& rotation) noexcept
+    : point(x, y), rotation(rotation) {
 }
 
-Pose::Pose(const OdomState& iState) {
-    translation = Translation(iState.x, -1 * iState.y);
-    rotation = Rotation(-1 * iState.theta);
+Pose::Pose(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y, au::QuantityD<au::Radians> angle) noexcept
+    : point(x, y), rotation(angle) {
 }
 
-const Translation& Pose::getTranslation() const {
-    return translation;
+const Point& Pose::getPoint() const noexcept {
+    return point;
 }
 
-const Rotation& Pose::getRotation() const {
+const Rotation& Pose::getRotation() const noexcept {
     return rotation;
 }
 
-QLength Pose::X() const {
-    return translation.X();
+au::QuantityD<au::Meters> Pose::X() const noexcept {
+    return point.X();
 }
 
-QLength Pose::Y() const {
-    return translation.Y();
+au::QuantityD<au::Meters> Pose::Y() const noexcept {
+    return point.Y();
 }
 
-QAngle Pose::Theta() const {
+au::QuantityD<au::Radians> Pose::Theta() const noexcept {
     return rotation.Theta();
 }
 
-Pose Pose::operator+(const Transform& rhs) const {
-    return transformBy(rhs);
+Pose Pose::transformBy(const Transform& rhs) const noexcept {
+    return Pose(point + rhs.getPoint().rotateBy(rotation), rotation + rhs.getRotation());
 }
 
-Transform Pose::operator-(const Pose& rhs) const {
-    const Pose pose = this->relativeTo(rhs);
-    return Transform(pose.getTranslation(), pose.getRotation());
+Transform Pose::relativeTo(const Pose& rhs) const noexcept {
+    return Transform(rhs, *this);
 }
 
-Pose Pose::operator*(double scalar) const {
-    return Pose(translation * scalar, rotation * scalar);
-}
+Pose Pose::exp(const Twist& rhs) const noexcept {
+    const auto dx = rhs.dX();
+    const auto dy = rhs.dY();
+    const auto dtheta = rhs.dTheta();
 
-Pose Pose::operator/(double scalar) const {
-    return *this * (1.0 / scalar);
-}
-
-bool Pose::operator==(const Pose& rhs) const {
-    return translation == rhs.translation && rotation == rhs.rotation;
-}
-
-bool Pose::operator!=(const Pose& rhs) const {
-    return !operator==(rhs);
-}
-
-void Pose::operator=(const Pose& rhs) {
-    translation = rhs.getTranslation();
-    rotation = rhs.getRotation();
-}
-
-Pose Pose::transformBy(const Transform& rhs) const {
-    return Pose(translation + rhs.getTranslation().rotateBy(rotation), rotation + rhs.getRotation());
-}
-
-Pose Pose::relativeTo(const Pose& rhs) const {
-    const Transform transform(rhs, *this);
-    return Pose(transform.getTranslation(), transform.getRotation());
-}
-
-Pose Pose::exp(const Twist& rhs) const {
-    const QLength dx = rhs.dX();
-    const QLength dy = rhs.dY();
-    const double dtheta = rhs.dTheta().convert(radian);
-
-    const double sinTheta = std::sin(dtheta);
-    const double cosTheta = std::cos(dtheta);
+    const double sinTheta = au::sin(dtheta);
+    const double cosTheta = au::cos(dtheta);
 
     double s, c;
-    if (std::abs(dtheta) < 1E-9) {
-        s = 1.0 - 1.0 / 6.0 * dtheta * dtheta;
-        c = 0.5 * dtheta;
+    if (au::abs(dtheta) < au::radians(1e-9)) {
+        s = 1.0 - 1.0 / 6.0 * dtheta.in(au::radian)*dtheta.in(au::radian);
+        c = 0.5 * dtheta.in(au::radian);
     } else {
-        s = sinTheta / dtheta;
-        c = (1 - cosTheta) / dtheta;
+        s = sinTheta / dtheta.in(au::radian);
+        c = (1 - cosTheta) / dtheta.in(au::radian);
     }
 
-    const Transform transform(Translation{dx * s - dy * c, dx * c + dy * s}, Rotation{cosTheta, sinTheta});
+    const Transform transform(Point{dx * s - dy * c, dx * c + dy * s}, Rotation{cosTheta, sinTheta});
 
-    return *this + transform;
+    return this->transformBy(transform);
 }
 
-Twist Pose::log(const Pose& rhs) const {
-    const Pose transform = rhs.relativeTo(*this);
-    const double dtheta = transform.getRotation().Theta().convert(radian);
-    const double halfDtheta = dtheta / 2.0;
+Twist Pose::log(const Pose& rhs) const noexcept {
+    const Transform transform = rhs.relativeTo(*this);
+    const auto dtheta = transform.getRotation().Theta();
+    const auto halfDtheta = dtheta / 2;
 
-    const double cosMinusOne = transform.getRotation().Cos() - 1;
+    const double a = std::invoke([&dtheta, &halfDtheta]() {
+        if (au::abs(dtheta) < au::radians(1e-9)) {
+            return 1.0 - (dtheta.in(au::radians)*dtheta.in(au::radians)) / 12.0;
+        } else {
+            return halfDtheta.in(au::radian) / au::tan(halfDtheta);
+        }
+    });
 
-    double halfThetaByTanOfHalfDtheta;
+    const double b = halfDtheta.in(au::radians);
 
-    if (std::abs(cosMinusOne) < 1E-9) {
-        halfThetaByTanOfHalfDtheta = 1.0 - 1.0 / 12.0 * dtheta * dtheta;
-    } else {
-        halfThetaByTanOfHalfDtheta = -(halfDtheta * transform.getRotation().Sin()) / cosMinusOne;
-    }
+    const auto dx = a * transform.X() + b * transform.Y();
+    const auto dy = -b * transform.X() + a * transform.Y();
 
-    const Translation translationPart =
-        transform.getTranslation().rotateBy(Rotation(halfThetaByTanOfHalfDtheta, -halfDtheta)) *
-        std::hypot(halfThetaByTanOfHalfDtheta, halfDtheta);
-
-    return {translationPart.X(), translationPart.Y(), (dtheta * radian)};
+    return Twist(dx, dy, dtheta);
 }
 
-QCurvature curvatureToPoint(const Pose& position, const Point& point) {
-    const double a = -tan(position.Theta()).convert(number);
-    const double b = 1;
-    const QLength c = tan(position.Theta()) * position.X() - position.Y();
+bool Pose::isApprox(const Pose& rhs) const noexcept {
+    return point.isApprox(rhs.point) && rotation.isApprox(rhs.rotation);
+}
 
-    const QLength x = abs(point.X() * a + point.Y() * b + c) / sqrt(a * a + b * b);
-    const QLength sideL =
-        sin(position.Theta()) * (point.X() - position.X()) - cos(position.Theta()) * (point.Y() - position.Y());
-    const Number side = sideL / abs(sideL);
+au::QuantityD<au::Inverse<au::Meters>> curvatureToPoint(const Pose& pose, const Point& point) noexcept {
+    const auto dx = point.X() - pose.X();
+    const auto dy = point.Y() - pose.Y();
+    const auto sideL = sin(pose.Theta()) * dx - cos(pose.Theta()) * dy;
 
-    if (sideL.convert(meter) == 0) {
-        return 0 * radpm;
+    if (sideL == au::ZERO) {
+        return au::ZERO;
     }
 
-    const QLength chord = position.getTranslation().distTo(point);
+    const auto chord = pose.getPoint().distTo(point);
+    if (chord == au::ZERO) {
+        return au::ZERO;
+    }
 
-    return (2 * x) / (chord * chord) * radian * side;
+    const auto x = abs(sideL);
+    const auto side = sideL / abs(sideL);
+    return (2 * x) / (chord * chord) * side;
 }
 
 } // namespace rz

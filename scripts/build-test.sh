@@ -1,5 +1,4 @@
 cd -
-mkdir -p build && cd build
-cmake ..
-cmake --build .
-./RaidZeroLib
+cmake -S . -B build
+cmake --build build -j
+./build/rz_tests

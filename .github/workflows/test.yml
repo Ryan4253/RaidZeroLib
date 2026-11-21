@@ -39,7 +39,7 @@ jobs:
 
       - name: Cppcheck
         working-directory: .
-        run: cppcheck --enable=all --suppress=missingInclude --suppress=missingIncludeSystem --suppress=unmatchedSuppression --suppress=unusedFunction --suppress='*:include/au/*' --config-exclude=include/au --error-exitcode=1 -I include src/RaidZeroLib
+        run: cppcheck --enable=all --suppress=missingInclude --suppress=missingIncludeSystem --suppress=unmatchedSuppression --suppress=unusedFunction --suppress='*:include/RaidZeroLib/ThirdParty/*' --suppress='*:include/pros/*' --config-exclude=include/RaidZeroLib/ThirdParty --config-exclude=include/pros --error-exitcode=1 -I include src/RaidZeroLib
 
       - name: Formatting Check
         uses: DoozyX/clang-format-lint-action@v0.16.2
@@ -47,6 +47,7 @@ jobs:
           clangFormatVersion: 14
           style: file
           source: 'include/RaidZeroLib src/RaidZeroLib test'
+          exclude: 'include/RaidZeroLib/ThirdParty'
 
       - name: Collect Coverage
         working-directory: build
@@ -54,7 +55,7 @@ jobs:
           lcov --directory . --capture --output-file coverage.info
           lcov --remove coverage.info '/usr/*' --output-file coverage.info
           lcov --remove coverage.info '*/build/_deps/*' --output-file coverage.info
-          lcov --remove coverage.info '*/include/au/*' --output-file coverage.info
+          lcov --remove coverage.info '*/include/RaidZeroLib/ThirdParty/*' --output-file coverage.info
           lcov --remove coverage.info '*/test/*' --output-file coverage.info
           lcov --list coverage.info
 

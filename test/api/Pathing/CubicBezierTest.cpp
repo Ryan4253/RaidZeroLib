@@ -1,6 +1,8 @@
-#include "RaidZeroLib/api/Pathing/CubicBezier.hpp"
-#include <cmath>
 #include <gtest/gtest.h>
+
+#include <cmath>
+
+#include "RaidZeroLib/api/Pathing/CubicBezier.hpp"
 
 const double EPSILON = 0.0001;
 

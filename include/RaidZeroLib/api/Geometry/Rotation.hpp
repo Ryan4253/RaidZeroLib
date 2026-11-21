@@ -14,7 +14,7 @@ namespace rz {
  * and comparisons across operations.
  */
 class Rotation {
-    public:
+  public:
     /**
      * @brief Constructs a zero rotation.
      *
@@ -131,8 +131,8 @@ class Rotation {
      */
     bool isApprox(const Rotation& rhs) const noexcept;
 
-    private:
+  private:
     au::QuantityD<au::Radians> theta = au::ZERO;
 };
 
-} // namespace rz
+}  // namespace rz

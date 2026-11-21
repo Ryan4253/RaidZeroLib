@@ -1,5 +1,6 @@
-#include "RaidZeroLib/api/Pathing/DiscretePath.hpp"
 #include <gtest/gtest.h>
+
+#include "RaidZeroLib/api/Pathing/DiscretePath.hpp"
 
 constexpr double EPSILON = 0.0001;
 

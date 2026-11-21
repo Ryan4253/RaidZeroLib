@@ -1,5 +1,6 @@
-#include "RaidZeroLib/api/Utility/Math.hpp"
 #include <gtest/gtest.h>
+
+#include "RaidZeroLib/api/Utility/Math.hpp"
 
 constexpr double EPSILON = 0.001;
 
@@ -51,6 +52,4 @@ TEST(MathTest, quadraticFormulaOneRoot) {
     EXPECT_NEAR(-1, result->second, EPSILON);
 }
 
-TEST(MathTest, quadraticFormulaNoRoot) {
-    EXPECT_FALSE(rz::quadraticFormula(1, 2, 3).has_value());
-}
+TEST(MathTest, quadraticFormulaNoRoot) { EXPECT_FALSE(rz::quadraticFormula(1, 2, 3).has_value()); }

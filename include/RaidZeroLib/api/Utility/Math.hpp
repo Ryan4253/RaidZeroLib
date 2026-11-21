@@ -1,7 +1,8 @@
 #pragma once
-#include "au/au.hpp"
 #include <optional>
 #include <utility>
+
+#include "au/au.hpp"
 
 namespace rz {
 
@@ -37,4 +38,4 @@ template <typename T>
  */
 [[nodiscard]] std::optional<std::pair<double, double>> quadraticFormula(double a, double b, double c) noexcept;
 
-} // namespace rz
+}  // namespace rz

@@ -1,48 +1,35 @@
 #include "RaidZeroLib/api/Geometry/Pose.hpp"
+
+#include <functional>
+
 #include "RaidZeroLib/api/Geometry/Transform.hpp"
 #include "RaidZeroLib/api/Geometry/Twist.hpp"
-#include <functional>
 
 namespace rz {
 
-Pose::Pose(const Point& point, const Rotation& rotation) noexcept : point(point), rotation(rotation) {
-}
+Pose::Pose(const Point& point, const Rotation& rotation) noexcept : point(point), rotation(rotation) {}
 
 Pose::Pose(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y, const Rotation& rotation) noexcept
-    : point(x, y), rotation(rotation) {
-}
+    : point(x, y), rotation(rotation) {}
 
 Pose::Pose(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y, au::QuantityD<au::Radians> angle) noexcept
-    : point(x, y), rotation(angle) {
-}
+    : point(x, y), rotation(angle) {}
 
-const Point& Pose::getPoint() const noexcept {
-    return point;
-}
+const Point& Pose::getPoint() const noexcept { return point; }
 
-const Rotation& Pose::getRotation() const noexcept {
-    return rotation;
-}
+const Rotation& Pose::getRotation() const noexcept { return rotation; }
 
-au::QuantityD<au::Meters> Pose::X() const noexcept {
-    return point.X();
-}
+au::QuantityD<au::Meters> Pose::X() const noexcept { return point.X(); }
 
-au::QuantityD<au::Meters> Pose::Y() const noexcept {
-    return point.Y();
-}
+au::QuantityD<au::Meters> Pose::Y() const noexcept { return point.Y(); }
 
-au::QuantityD<au::Radians> Pose::Theta() const noexcept {
-    return rotation.Theta();
-}
+au::QuantityD<au::Radians> Pose::Theta() const noexcept { return rotation.Theta(); }
 
 Pose Pose::transformBy(const Transform& rhs) const noexcept {
     return Pose(point + rhs.getPoint().rotateBy(rotation), rotation + rhs.getRotation());
 }
 
-Transform Pose::relativeTo(const Pose& rhs) const noexcept {
-    return Transform(rhs, *this);
-}
+Transform Pose::relativeTo(const Pose& rhs) const noexcept { return Transform(rhs, *this); }
 
 Pose Pose::exp(const Twist& rhs) const noexcept {
     const auto dx = rhs.dX();
@@ -110,4 +97,4 @@ au::QuantityD<au::Inverse<au::Meters>> curvatureToPoint(const Pose& pose, const 
     return (2 * x) / (chord * chord) * side;
 }
 
-} // namespace rz
+}  // namespace rz

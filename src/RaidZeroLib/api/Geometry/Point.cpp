@@ -1,43 +1,28 @@
 #include "RaidZeroLib/api/Geometry/Point.hpp"
+
 #include "RaidZeroLib/api/Geometry/Rotation.hpp"
 #include "RaidZeroLib/api/Utility/Math.hpp"
 
 namespace rz {
 
-Point::Point(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y) noexcept : x(x), y(y) {
-}
+Point::Point(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y) noexcept : x(x), y(y) {}
 
 Point::Point(au::QuantityD<au::Meters> magnitude, const Rotation& angle) noexcept
-    : x(magnitude * angle.Cos()), y(magnitude * angle.Sin()) {
-}
+    : x(magnitude * angle.Cos()), y(magnitude * angle.Sin()) {}
 
-au::QuantityD<au::Meters> Point::X() const noexcept {
-    return x;
-}
+au::QuantityD<au::Meters> Point::X() const noexcept { return x; }
 
-au::QuantityD<au::Meters> Point::Y() const noexcept {
-    return y;
-}
+au::QuantityD<au::Meters> Point::Y() const noexcept { return y; }
 
-Point Point::operator+(const Point& rhs) const noexcept {
-    return Point(x + rhs.x, y + rhs.y);
-}
+Point Point::operator+(const Point& rhs) const noexcept { return Point(x + rhs.x, y + rhs.y); }
 
-Point Point::operator-(const Point& rhs) const noexcept {
-    return -rhs + *this;
-}
+Point Point::operator-(const Point& rhs) const noexcept { return -rhs + *this; }
 
-Point Point::operator-() const noexcept {
-    return *this * -1;
-}
+Point Point::operator-() const noexcept { return *this * -1; }
 
-Point Point::operator*(double scalar) const noexcept {
-    return Point(x * scalar, y * scalar);
-}
+Point Point::operator*(double scalar) const noexcept { return Point(x * scalar, y * scalar); }
 
-Point Point::operator/(double scalar) const noexcept {
-    return *this * (1.0 / scalar);
-}
+Point Point::operator/(double scalar) const noexcept { return *this * (1.0 / scalar); }
 
 au::QuantityD<au::Radians> Point::theta() const noexcept {
     if (x == au::ZERO && y == au::ZERO) {
@@ -47,29 +32,19 @@ au::QuantityD<au::Radians> Point::theta() const noexcept {
     return au::arctan2(y, x);
 }
 
-au::QuantityD<au::Meters> Point::mag() const noexcept {
-    return au::hypot(x, y);
-}
+au::QuantityD<au::Meters> Point::mag() const noexcept { return au::hypot(x, y); }
 
-au::QuantityD<au::Meters> Point::distTo(const Point& rhs) const noexcept {
-    return au::hypot(rhs.x - x, rhs.y - y);
-}
+au::QuantityD<au::Meters> Point::distTo(const Point& rhs) const noexcept { return au::hypot(rhs.x - x, rhs.y - y); }
 
 au::QuantityD<au::Radians> Point::angleTo(const Point& rhs) const noexcept {
     return constrainAngle180(rhs.theta() - theta());
 }
 
-au::QuantityD<au::Squared<au::Meters>> Point::dot(const Point& rhs) const noexcept {
-    return x * rhs.x + y * rhs.y;
-}
+au::QuantityD<au::Squared<au::Meters>> Point::dot(const Point& rhs) const noexcept { return x * rhs.x + y * rhs.y; }
 
-au::QuantityD<au::Squared<au::Meters>> Point::wedge(const Point& rhs) const noexcept {
-    return x * rhs.y - y * rhs.x;
-}
+au::QuantityD<au::Squared<au::Meters>> Point::wedge(const Point& rhs) const noexcept { return x * rhs.y - y * rhs.x; }
 
-Point Point::project(const Point& rhs) const noexcept {
-    return rhs * (this->dot(rhs) / rhs.dot(rhs));
-}
+Point Point::project(const Point& rhs) const noexcept { return rhs * (this->dot(rhs) / rhs.dot(rhs)); }
 
 Point Point::rotateBy(const Rotation& rhs) const noexcept {
     const double c = rhs.Cos();
@@ -77,9 +52,7 @@ Point Point::rotateBy(const Rotation& rhs) const noexcept {
     return Point(x * c - y * s, x * s + y * c);
 }
 
-bool Point::isApprox(const Point& rhs) const noexcept {
-    return this->distTo(rhs) <= au::meters(1e-9);
-}
+bool Point::isApprox(const Point& rhs) const noexcept { return this->distTo(rhs) <= au::meters(1e-9); }
 
 au::QuantityD<au::Meters> circumradius(const Point& A, const Point& B, const Point& C) noexcept {
     // Circumradius of a triangle with vertex A, B, C is (a * b * c) / (4 * area)
@@ -123,4 +96,4 @@ std::optional<double> circleLineIntersection(const Point& start, const Point& en
     return std::nullopt;
 }
 
-} // namespace rz
+}  // namespace rz

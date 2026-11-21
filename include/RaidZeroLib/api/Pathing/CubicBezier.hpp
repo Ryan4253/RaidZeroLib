@@ -24,7 +24,7 @@ namespace rz {
  * @see PiecewiseCubicBezier
  */
 class CubicBezier : public ParametricPath {
-    public:
+  public:
     /**
      * @brief Control knot defining both position and tangent handle geometry.
      *
@@ -39,7 +39,7 @@ class CubicBezier : public ParametricPath {
      * and the *end* control point contributes its **backward** handle.
      */
     class Knot {
-        public:
+      public:
         /**
          * @brief Constructs a control knot with position, tangent angle, and handle length.
          *
@@ -62,7 +62,7 @@ class CubicBezier : public ParametricPath {
         /// @brief Returns the backward (incoming) control handle in world coordinates.
         Point getBackwardControl() const noexcept;
 
-        private:
+      private:
         au::QuantityD<au::Meters> x;
         au::QuantityD<au::Meters> y;
         au::QuantityD<au::Radians> theta;
@@ -114,11 +114,11 @@ class CubicBezier : public ParametricPath {
      */
     Point getAcceleration(double t) const noexcept override;
 
-    private:
+  private:
     Point c0;
     Point c1;
     Point c2;
     Point c3;
 };
 
-} // namespace rz
+}  // namespace rz

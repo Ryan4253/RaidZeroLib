@@ -21,7 +21,7 @@ class Pose;
  * - `inverse()` returns the exact inverse motion.
  */
 class Transform {
-    public:
+  public:
     /// @brief Identity transform: zero translation, zero rotation.
     constexpr Transform() noexcept = default;
 
@@ -91,9 +91,9 @@ class Transform {
      */
     bool isApprox(const Transform& rhs) const noexcept;
 
-    private:
+  private:
     Point point;
     Rotation rotation;
 };
 
-} // namespace rz
+}  // namespace rz

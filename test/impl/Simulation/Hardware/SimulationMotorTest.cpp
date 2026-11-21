@@ -23,7 +23,7 @@ TEST_F(SimulationMotorTest, ReachesProportionalSteadyStateSpeed) {
         motor.setVoltage(au::volts(6.0));
         co_await rz::sleepFor(au::seconds(1.0));  // 20 time constants
     };
-    rz::run(runtime, task());
+    runtime.run(task());
     EXPECT_NEAR(motor.velocity().get().in(au::revolutions / au::minute), 300, 1e-3);
 }
 
@@ -32,7 +32,7 @@ TEST_F(SimulationMotorTest, FollowsFirstOrderResponse) {
         motor.setVoltage(au::volts(12.0));
         co_await rz::sleepFor(au::milli(au::seconds)(50.0));  // one time constant
     };
-    rz::run(runtime, task());
+    runtime.run(task());
     const double expected = 600.0 * (1.0 - std::exp(-1.0));
     EXPECT_NEAR(motor.velocity().get().in(au::revolutions / au::minute), expected, 1e-6);
 }
@@ -49,7 +49,7 @@ TEST_F(SimulationMotorTest, PositionIntegratesVelocity) {
         // at free speed: 10 revolutions per second
         EXPECT_NEAR(motor.encoder().get().in(au::revolutions)-before, 10.0 * elapsed, 1e-6);
     };
-    rz::run(runtime, task());
+    runtime.run(task());
 }
 
 TEST_F(SimulationMotorTest, ClampsVoltage) {
@@ -76,5 +76,5 @@ TEST_F(SimulationMotorTest, DisconnectedMotorIgnoresCommandsAndReconnectRebaseli
         co_await rz::nextTick();
         EXPECT_DOUBLE_EQ(motor.encoder().delta().in(au::degrees), 0.0);
     };
-    rz::run(runtime, task());
+    runtime.run(task());
 }

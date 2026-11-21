@@ -57,7 +57,7 @@ TEST_F(LogTest, StampedWithTickTimeAndNumber) {
         rz::Log::info("hello");
         rz::Log::error("bad");
     };
-    rz::run(runtime, task());
+    runtime.run(task());
     EXPECT_EQ(lines, (std::vector<std::string>{"[0.020s #3] info: hello", "[0.020s #3] error: bad"}));
 }
 

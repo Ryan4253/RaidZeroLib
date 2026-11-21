@@ -1,6 +1,7 @@
 #include "RaidZeroLib/api/Runtime/Runtime.hpp"
 
 #include <cassert>
+#include <stdexcept>
 
 namespace rz {
 
@@ -14,27 +15,15 @@ void SleepAwaiter::await_suspend(std::coroutine_handle<> waiting) {
     Runtime::current().addTimer(*this);
 }
 
-Runtime::Runtime(Platform& platform, Config config)
-    : platform(platform), config(config), dt_(config.period), previous(current_) {
-    current_ = this;
-    ++tickId_;
-}
-
-Runtime::~Runtime() {
-    // Unlink from the chain of live runtimes wherever this one is, so destruction order doesn't matter.
-    for (Runtime** link = &current_; *link != nullptr; link = &(*link)->previous) {
-        if (*link == this) {
-            *link = previous;
-            break;
-        }
+Runtime::Runtime(Platform& platform, Config config) : platform(platform), config(config), dt_(config.period) {
+    if (current_ != nullptr) {
+        throw std::logic_error("only one rz::Runtime can exist at a time");
     }
+    current_ = this;
+    ++globalTickId_;
 }
 
-void Runtime::prepareToRun() noexcept {
-    now_ = platform.now();
-    dt_ = config.period;
-    firstTickOfRun = true;
-}
+Runtime::~Runtime() { current_ = nullptr; }
 
 Runtime& Runtime::current() {
     assert(current_ != nullptr && "no rz::Runtime exists");
@@ -50,13 +39,12 @@ void Runtime::addTimer(SleepAwaiter& awaiter) noexcept {
     timers.push_back(awaiter);
 }
 
-void Runtime::run() {
+void Runtime::loop() {
     running = true;
     stopRequested = false;
-    firstTickOfRun = true;
 
     Time next = platform.now();
-    while (!stopRequested) {
+    for (;;) {
         tick();
         if (stopRequested) {
             break;
@@ -70,6 +58,12 @@ void Runtime::run() {
         platform.sleepUntil(next);
     }
 
+    // The task given to run() has finished, and corral finishes every child task first, so nothing can
+    // still be waiting on this runtime.
+    assert(timers.empty());
+    for ([[maybe_unused]] const auto& stage : stages) {
+        assert(stage.empty());
+    }
     running = false;
 }
 
@@ -79,7 +73,7 @@ void Runtime::tick() {
     firstTickOfRun = false;
     now_ = tickStart;
     ++tickCount_;
-    ++tickId_;
+    ++globalTickId_;
 
     resumeStage(TickStage::Sensors);
     resumeExpiredTimers();
@@ -94,18 +88,12 @@ void Runtime::resumeStage(TickStage stage) {
     // and so resumes next tick.
     corral::detail::IntrusiveList<TickAwaiter> ready(std::move(waiting));
 
-    while (!ready.empty() && !stopRequested) {
+    while (!ready.empty()) {
         // Unlink before resuming: the resumed coroutine may cancel other waiters still in `ready`.
         TickAwaiter& awaiter = ready.front();
         ready.pop_front();
         lastResumed_ = awaiter.location;
         awaiter.handle.resume();
-    }
-
-    // If stopping mid-stage, the rest keep waiting.
-    while (!ready.empty()) {
-        TickAwaiter& awaiter = ready.front();
-        waiting.push_back(awaiter);  // push_back unlinks from `ready` first
     }
 }
 
@@ -120,15 +108,10 @@ void Runtime::resumeExpiredTimers() {
         }
     }
 
-    while (!expired.empty() && !stopRequested) {
+    while (!expired.empty()) {
         SleepAwaiter& awaiter = expired.front();
         expired.pop_front();
         awaiter.handle.resume();
-    }
-
-    while (!expired.empty()) {
-        SleepAwaiter& awaiter = expired.front();
-        timers.push_back(awaiter);
     }
 }
 

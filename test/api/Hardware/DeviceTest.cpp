@@ -71,7 +71,7 @@ TEST_F(DeviceTest, PollsAtMostOncePerTick) {
         (void)device.get();
         EXPECT_EQ(device.polls, pollsAfterFirstTick + 1);
     };
-    rz::run(runtime, task());
+    runtime.run(task());
 }
 
 TEST_F(DeviceTest, ConfiguresOnConnectAndAfterEveryReconnect) {
@@ -92,7 +92,7 @@ TEST_F(DeviceTest, ConfiguresOnConnectAndAfterEveryReconnect) {
         EXPECT_EQ(device.configurations, 2);
         EXPECT_EQ(device.deviceEpoch(), 2u);
     };
-    rz::run(runtime, task());
+    runtime.run(task());
     EXPECT_EQ(messages,
               (std::vector<std::string>{"FakeDevice on port 1 disconnected", "FakeDevice on port 1 reconnected"}));
 }
@@ -109,7 +109,7 @@ TEST_F(DeviceTest, KeepsLastGoodValueWhileDisconnected) {
         co_await rz::nextTick();
         EXPECT_EQ(device.get(), 7);
     };
-    rz::run(runtime, task());
+    runtime.run(task());
 }
 
 TEST_F(DeviceTest, MissingAtStartupIsReportedOnce) {
@@ -121,7 +121,7 @@ TEST_F(DeviceTest, MissingAtStartupIsReportedOnce) {
             (void)device.connected();
         }
     };
-    rz::run(runtime, task());
+    runtime.run(task());
     EXPECT_EQ(messages, (std::vector<std::string>{"FakeDevice on port 3 not detected"}));
 }
 
@@ -146,7 +146,7 @@ TEST(DeviceLifetimeTest, NoStaleReadingsAcrossRuntimes) {
             co_await rz::nextTick();
             EXPECT_EQ(device.get(), 1);
         };
-        rz::run(runtime, task());
+        runtime.run(task());
     }
     rz::SimulationPlatform platform;
     rz::Runtime runtime{platform};
@@ -155,5 +155,5 @@ TEST(DeviceLifetimeTest, NoStaleReadingsAcrossRuntimes) {
         co_await rz::nextTick();  // tick 1 again, but a different runtime
         EXPECT_EQ(device.get(), 2);
     };
-    rz::run(runtime, task());
+    runtime.run(task());
 }

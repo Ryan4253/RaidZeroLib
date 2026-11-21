@@ -25,7 +25,7 @@ void start(CompetitionModes modes) {
     pros::Task{[] {
                    static ProsPlatform platform;
                    static Runtime runtime{platform};
-                   run(runtime, competition(runtimeModes));
+                   runtime.run(competition(runtimeModes));
                },
                "RaidZeroLib runtime"};
 }

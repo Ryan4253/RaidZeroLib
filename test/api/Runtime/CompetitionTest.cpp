@@ -17,7 +17,7 @@ class CompetitionTest : public ::testing::Test {
     template <class Script>
     void runWith(rz::CompetitionModes modes, Script script) {
         auto supervised = [&]() -> rz::Task<> { co_await rz::anyOf(rz::competition(std::move(modes)), script()); };
-        rz::run(runtime, supervised());
+        runtime.run(supervised());
     }
 
     rz::Task<> ticks(int count) {

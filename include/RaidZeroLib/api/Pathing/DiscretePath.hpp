@@ -1,9 +1,10 @@
 #pragma once
-#include "RaidZeroLib/api/Geometry/Point.hpp"
 #include <cassert>
 #include <concepts>
 #include <ranges>
 #include <vector>
+
+#include "RaidZeroLib/api/Geometry/Point.hpp"
 
 namespace rz {
 
@@ -22,7 +23,7 @@ namespace rz {
  *       accessors are exposed.
  */
 class DiscretePath {
-    public:
+  public:
     using value_type = Point;
     using const_reference = const Point&;
     using container_type = std::vector<Point>;
@@ -114,7 +115,7 @@ class DiscretePath {
     /// @brief Number of waypoints.
     size_type size() const noexcept;
 
-    private:
+  private:
     std::vector<Point> path;
 };
 
@@ -131,4 +132,4 @@ class DiscretePath {
  */
 DiscretePath::const_iterator closestPoint(DiscretePath::const_iterator begin, DiscretePath::const_iterator end,
                                           const Point& point);
-} // namespace rz
+}  // namespace rz

@@ -1,7 +1,8 @@
-#include "RaidZeroLib/api/Pathing/ParametricPath.hpp"
-#include "RaidZeroLib/api/Pathing/CubicBezier.hpp"
-#include "RaidZeroLib/api/Utility/Math.hpp"
 #include <gtest/gtest.h>
+
+#include "RaidZeroLib/api/Pathing/CubicBezier.hpp"
+#include "RaidZeroLib/api/Pathing/ParametricPath.hpp"
+#include "RaidZeroLib/api/Utility/Math.hpp"
 
 constexpr double EPSILON = 0.002;
 

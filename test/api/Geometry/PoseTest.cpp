@@ -1,8 +1,10 @@
+#include <gtest/gtest.h>
+
+#include <cmath>
+
 #include "RaidZeroLib/api/Geometry/Pose.hpp"
 #include "RaidZeroLib/api/Geometry/Transform.hpp"
 #include "RaidZeroLib/api/Geometry/Twist.hpp"
-#include <cmath>
-#include <gtest/gtest.h>
 
 const double EPSILON = 0.0001;
 

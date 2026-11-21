@@ -1,6 +1,7 @@
-#include "RaidZeroLib/api/Geometry/Transform.hpp"
-#include "RaidZeroLib/api/Geometry/Pose.hpp"
 #include <gtest/gtest.h>
+
+#include "RaidZeroLib/api/Geometry/Pose.hpp"
+#include "RaidZeroLib/api/Geometry/Transform.hpp"
 
 TEST(transformTest, constructor) {
     rz::Transform transform(rz::Point(au::inches(1.0), au::inches(2.0)), rz::Rotation(au::degrees(90)));

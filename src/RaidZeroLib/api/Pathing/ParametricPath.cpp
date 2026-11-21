@@ -1,13 +1,13 @@
 #include "RaidZeroLib/api/Pathing/ParametricPath.hpp"
+
+#include <functional>
+
 #include "RaidZeroLib/api/Geometry/Point.hpp"
 #include "au/au.hpp"
-#include <functional>
 
 namespace rz {
 
-au::QuantityD<au::Radians> ParametricPath::getTheta(double t) const noexcept {
-    return getVelocity(t).theta();
-}
+au::QuantityD<au::Radians> ParametricPath::getTheta(double t) const noexcept { return getVelocity(t).theta(); }
 
 au::QuantityD<au::Inverse<au::Meters>> ParametricPath::getCurvature(double t) const noexcept {
     const Point velocity = getVelocity(t);
@@ -133,4 +133,4 @@ DiscretePath ParametricPath::toDiscrete(au::QuantityD<au::Meters> distance, bool
     return DiscretePath(path);
 }
 
-} // namespace rz
+}  // namespace rz

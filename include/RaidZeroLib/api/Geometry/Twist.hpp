@@ -14,7 +14,7 @@ namespace rz {
  * All angular quantities are normalized to (-180, 180] degrees.
  */
 class Twist {
-    public:
+  public:
     /**
      * @brief Constructs a twist with translational and rotational components.
      *
@@ -57,10 +57,10 @@ class Twist {
      */
     bool isApprox(const Twist& rhs) const noexcept;
 
-    private:
+  private:
     au::QuantityD<au::Meters> dx = au::ZERO;
     au::QuantityD<au::Meters> dy = au::ZERO;
     au::QuantityD<au::Radians> dtheta = au::ZERO;
 };
 
-} // namespace rz
+}  // namespace rz

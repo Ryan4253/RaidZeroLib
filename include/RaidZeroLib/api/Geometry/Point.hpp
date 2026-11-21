@@ -1,6 +1,7 @@
 #pragma once
-#include "au/au.hpp"
 #include <optional>
+
+#include "au/au.hpp"
 
 namespace rz {
 
@@ -18,7 +19,7 @@ class Rotation;
  * `double` scalars are unitless multipliers/divisors applied to the coordinates.
  */
 class Point {
-    public:
+  public:
     /**
      * @brief Constructs the origin (0 m, 0 m).
      */
@@ -184,7 +185,7 @@ class Point {
      */
     bool isApprox(const Point& rhs) const noexcept;
 
-    private:
+  private:
     au::QuantityD<au::Meters> x = au::ZERO;
     au::QuantityD<au::Meters> y = au::ZERO;
 };
@@ -223,4 +224,4 @@ au::QuantityD<au::Meters> circumradius(const Point& A, const Point& B, const Poi
 std::optional<double> circleLineIntersection(const Point& start, const Point& end, const Point& center,
                                              au::QuantityD<au::Meters> radius) noexcept;
 
-} // namespace rz
+}  // namespace rz

@@ -16,7 +16,7 @@ namespace rz {
  * @see CubicBezier
  */
 class PiecewiseCubicBezier : public ParametricPath {
-    public:
+  public:
     /**
      * @brief Constructs a piecewise cubic path from consecutive control knots.
      *
@@ -67,7 +67,7 @@ class PiecewiseCubicBezier : public ParametricPath {
      */
     Point getAcceleration(double t) const noexcept override;
 
-    private:
+  private:
     /**
      * @brief Segment/parameter locator for a global parameter.
      *
@@ -98,4 +98,4 @@ class PiecewiseCubicBezier : public ParametricPath {
     std::vector<CubicBezier> curves;
 };
 
-} // namespace rz
+}  // namespace rz

@@ -1,5 +1,6 @@
-#include "RaidZeroLib/api/Geometry/Twist.hpp"
 #include <gtest/gtest.h>
+
+#include "RaidZeroLib/api/Geometry/Twist.hpp"
 
 constexpr double EPSILON = 0.0001;
 

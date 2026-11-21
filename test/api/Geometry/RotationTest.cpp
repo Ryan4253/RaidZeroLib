@@ -1,6 +1,8 @@
-#include "RaidZeroLib/api/Geometry/Rotation.hpp"
-#include <cmath>
 #include <gtest/gtest.h>
+
+#include <cmath>
+
+#include "RaidZeroLib/api/Geometry/Rotation.hpp"
 
 const double EPSILON = 0.0001;
 

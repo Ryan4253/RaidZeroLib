@@ -18,7 +18,7 @@ class Twist;
  * Headings are right-handed, counter-clockwise about +Z, normalized to (-180, 180] degrees.
  */
 class Pose {
-    public:
+  public:
     /// @brief Constructs the identity pose at the origin with zero heading.
     constexpr Pose() noexcept = default;
 
@@ -113,7 +113,7 @@ class Pose {
      */
     bool isApprox(const Pose& rhs) const noexcept;
 
-    private:
+  private:
     Point point;
     Rotation rotation;
 };
@@ -132,4 +132,4 @@ class Pose {
  */
 au::QuantityD<au::Inverse<au::Meters>> curvatureToPoint(const Pose& pose, const Point& point) noexcept;
 
-} // namespace rz
+}  // namespace rz

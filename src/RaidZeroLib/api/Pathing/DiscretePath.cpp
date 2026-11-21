@@ -1,4 +1,5 @@
 #include "RaidZeroLib/api/Pathing/DiscretePath.hpp"
+
 #include <algorithm>
 
 namespace rz {
@@ -24,37 +25,21 @@ DiscretePath DiscretePath::operator+(const Point& rhs) const {
     return DiscretePath(result);
 }
 
-DiscretePath::const_iterator DiscretePath::begin() const noexcept {
-    return path.begin();
-}
+DiscretePath::const_iterator DiscretePath::begin() const noexcept { return path.begin(); }
 
-DiscretePath::const_iterator DiscretePath::end() const noexcept {
-    return path.end();
-}
+DiscretePath::const_iterator DiscretePath::end() const noexcept { return path.end(); }
 
-DiscretePath::const_reverse_iterator DiscretePath::rbegin() const noexcept {
-    return path.rbegin();
-}
+DiscretePath::const_reverse_iterator DiscretePath::rbegin() const noexcept { return path.rbegin(); }
 
-DiscretePath::const_reverse_iterator DiscretePath::rend() const noexcept {
-    return path.rend();
-}
+DiscretePath::const_reverse_iterator DiscretePath::rend() const noexcept { return path.rend(); }
 
-const Point& DiscretePath::operator[](std::size_t index) const noexcept {
-    return path[index];
-}
+const Point& DiscretePath::operator[](std::size_t index) const noexcept { return path[index]; }
 
-const Point& DiscretePath::front() const noexcept {
-    return path.front();
-}
+const Point& DiscretePath::front() const noexcept { return path.front(); }
 
-const Point& DiscretePath::back() const noexcept {
-    return path.back();
-}
+const Point& DiscretePath::back() const noexcept { return path.back(); }
 
-std::size_t DiscretePath::size() const noexcept {
-    return path.size();
-}
+std::size_t DiscretePath::size() const noexcept { return path.size(); }
 
 au::QuantityD<au::Inverse<au::Meters>> DiscretePath::getCurvature(std::size_t index) const noexcept {
     if (index == 0 || index >= path.size() - 1) {
@@ -76,4 +61,4 @@ DiscretePath::const_iterator closestPoint(DiscretePath::const_iterator begin, Di
     return std::ranges::min_element(begin, end, std::less<>{}, proj);
 }
 
-} // namespace rz
+}  // namespace rz

@@ -34,4 +34,4 @@ PiecewiseCubicBezier::Index PiecewiseCubicBezier::getIndex(double t) const noexc
     return {segmentIndex, fractionalIndex};
 }
 
-} // namespace rz
+}  // namespace rz

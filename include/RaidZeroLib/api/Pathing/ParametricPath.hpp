@@ -24,7 +24,7 @@ namespace rz {
  * **Continuity**: For stable curvature, the path should be at least C¹ and piecewise C².
  */
 class ParametricPath {
-    public:
+  public:
     /// @brief Virtual destructor.
     virtual ~ParametricPath() = default;
 
@@ -120,4 +120,4 @@ class ParametricPath {
     virtual DiscretePath toDiscrete(au::QuantityD<au::Meters> distance, bool includeEnd = true) const;
 };
 
-} // namespace rz
+}  // namespace rz

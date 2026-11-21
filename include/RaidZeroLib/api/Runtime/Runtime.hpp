@@ -1,0 +1,205 @@
+#pragma once
+#include <array>
+#include <concepts>
+#include <coroutine>
+#include <cstdint>
+#include <source_location>
+#include <type_traits>
+
+#include "RaidZeroLib/api/Runtime/Platform.hpp"
+#include "RaidZeroLib/api/Runtime/Task.hpp"  // also provides corral::detail::IntrusiveList
+#include "RaidZeroLib/api/Runtime/Time.hpp"
+
+namespace rz {
+
+class Runtime;
+
+/// @brief Where in a tick a waiter is resumed. Ticks run the stages in this order.
+enum class TickStage : std::uint8_t {
+    Sensors,    ///< Start of the tick, before estimators. Estimator loops wait here.
+    Estimates,  ///< After every estimator ran. Mechanisms, autonomous and user code wait here.
+    Commands,   ///< After every mechanism wrote its outputs. Telemetry and logging wait here.
+};
+
+/**
+ * @brief Awaiter for the next occurrence of a tick stage. Always suspends.
+ *
+ * Created by `sensorsReady()`, `estimatesReady()`/`nextTick()` and `commandsWritten()`.
+ */
+// Waiting never allocates: the awaiter (in the coroutine frame) is its own list node, and
+// unlinks itself when cancelled or destroyed.
+class [[nodiscard("co_await this")]] TickAwaiter : public corral::detail::IntrusiveListItem<TickAwaiter> {
+  public:
+    TickAwaiter(TickStage stage, std::source_location location) noexcept : stage(stage), location(location) {}
+
+    // Movable only before suspension (combinators like anyOf take awaitables by value).
+    TickAwaiter(TickAwaiter && other) noexcept : stage(other.stage), location(other.location) {}
+    TickAwaiter(const TickAwaiter&) = delete;
+    TickAwaiter& operator=(const TickAwaiter&) = delete;
+    TickAwaiter& operator=(TickAwaiter&&) = delete;
+
+    bool await_ready() const noexcept { return false; }
+    void await_suspend(std::coroutine_handle<> waiting);
+    void await_resume() const noexcept {}
+    auto await_cancel(std::coroutine_handle<>) noexcept {
+        unlink();
+        return std::true_type{};
+    }
+
+  private:
+    friend class Runtime;
+    TickStage stage;
+    std::source_location location;
+    std::coroutine_handle<> handle;
+};
+
+/// @brief Awaiter that resumes at the first tick at or after a deadline.
+// Waiting never allocates: the awaiter (in the coroutine frame) is its own list node, and
+// unlinks itself when cancelled or destroyed.
+class [[nodiscard("co_await this")]] SleepAwaiter : public corral::detail::IntrusiveListItem<SleepAwaiter> {
+  public:
+    explicit SleepAwaiter(Duration duration) noexcept : duration(duration) {}
+
+    // Movable only before suspension (combinators like anyOf take awaitables by value).
+    SleepAwaiter(SleepAwaiter && other) noexcept : duration(other.duration) {}
+    SleepAwaiter(const SleepAwaiter&) = delete;
+    SleepAwaiter& operator=(const SleepAwaiter&) = delete;
+    SleepAwaiter& operator=(SleepAwaiter&&) = delete;
+
+    bool await_ready() const noexcept { return duration <= au::ZERO; }
+    void await_suspend(std::coroutine_handle<> waiting);
+    void await_resume() const noexcept {}
+    auto await_cancel(std::coroutine_handle<>) noexcept {
+        unlink();
+        return std::true_type{};
+    }
+
+  private:
+    friend class Runtime;
+    Duration duration;
+    Duration deadline{};
+    std::coroutine_handle<> handle;
+};
+
+/**
+ * @brief The single-threaded tick loop that drives every coroutine.
+ *
+ * Each tick, in order: resume `Sensors` waiters, expired timers, `Estimates` waiters, then
+ * `Commands` waiters, then sleep until the next period. A coroutine that waits again while its
+ * stage is being resumed lands in the next tick, so no loop can run twice in one tick.
+ *
+ * It is corral's event loop: `rz::run(runtime, task)` runs `task` to completion.
+ */
+class Runtime {
+  public:
+    struct Config {
+        Duration period = au::milli(au::seconds)(10.0);
+    };
+
+    explicit Runtime(Platform& platform) : Runtime(platform, Config{}) {}
+    Runtime(Platform& platform, Config config);
+    ~Runtime();
+
+    Runtime(const Runtime&) = delete;
+    Runtime& operator=(const Runtime&) = delete;
+
+    /// @brief The most recently constructed runtime that is still alive.
+    [[nodiscard]] static Runtime& current();
+
+    /// @brief Time at the start of the current tick.
+    [[nodiscard]] Duration now() const noexcept { return now_; }
+    /// @brief Time between the start of the previous tick and this one.
+    [[nodiscard]] Duration dt() const noexcept { return dt_; }
+    /// @brief Number of ticks started so far (0 before the first tick).
+    [[nodiscard]] std::uint64_t tickIndex() const noexcept { return tickIndex_; }
+    [[nodiscard]] Duration period() const noexcept { return config.period; }
+    /// @brief Where the coroutine most recently resumed by a tick stage was waiting. For diagnostics.
+    [[nodiscard]] const std::source_location& lastResumed() const noexcept { return lastResumed_; }
+
+    // corral EventLoopTraits hooks
+    void run();
+    void stop() noexcept { stopRequested = true; }
+    [[nodiscard]] bool isRunning() const noexcept { return running; }
+
+  private:
+    friend class TickAwaiter;
+    friend class SleepAwaiter;
+
+    void enqueue(TickAwaiter& awaiter) noexcept;
+    void addTimer(SleepAwaiter& awaiter) noexcept;
+
+    void tick();
+    void resumeStage(TickStage stage);
+    void resumeExpiredTimers();
+
+    Platform& platform;
+    Config config;
+    std::array<corral::detail::IntrusiveList<TickAwaiter>, 3> stages;
+    corral::detail::IntrusiveList<SleepAwaiter> timers;
+
+    Duration now_{};
+    Duration dt_{};
+    std::uint64_t tickIndex_ = 0;
+    std::source_location lastResumed_{};
+    bool running = false;
+    bool stopRequested = false;
+    Runtime* previous = nullptr;
+
+    static inline Runtime* current_ = nullptr;
+};
+
+/// @brief Resumes at the start of the next tick, before estimators run. For estimator loops.
+[[nodiscard]] inline TickAwaiter sensorsReady(
+    std::source_location location = std::source_location::current()) noexcept {
+    return TickAwaiter{TickStage::Sensors, location};
+}
+
+/// @brief Resumes in the next tick after every estimator has updated. The default for everyone else.
+[[nodiscard]] inline TickAwaiter estimatesReady(
+    std::source_location location = std::source_location::current()) noexcept {
+    return TickAwaiter{TickStage::Estimates, location};
+}
+
+/// @brief Alias for `estimatesReady()`.
+[[nodiscard]] inline TickAwaiter nextTick(std::source_location location = std::source_location::current()) noexcept {
+    return TickAwaiter{TickStage::Estimates, location};
+}
+
+/// @brief Resumes in the next tick after every mechanism has written its outputs.
+[[nodiscard]] inline TickAwaiter commandsWritten(
+    std::source_location location = std::source_location::current()) noexcept {
+    return TickAwaiter{TickStage::Commands, location};
+}
+
+/// @brief Resumes at the first tick whose start time is at least `duration` from now.
+[[nodiscard]] inline SleepAwaiter sleepFor(Duration duration) noexcept { return SleepAwaiter{duration}; }
+
+/// @brief Waits until `pred()` is true, checking once per tick after estimates. Returns at once if already true.
+template <std::predicate P>
+[[nodiscard]] Task<void> until(P pred) {
+    while (!pred()) {
+        co_await estimatesReady();
+    }
+}
+
+/// @brief Time at the start of the current tick of the current runtime.
+[[nodiscard]] inline Duration now() { return Runtime::current().now(); }
+
+/// @brief Duration of the current tick of the current runtime.
+[[nodiscard]] inline Duration dt() { return Runtime::current().dt(); }
+
+/// @brief Runs `task` on `runtime` until it completes and returns its result.
+template <class Awaitable>
+decltype(auto) run(Runtime& runtime, Awaitable&& task) {
+    return corral::run(runtime, std::forward<Awaitable>(task));
+}
+
+}  // namespace rz
+
+template <>
+struct corral::EventLoopTraits<rz::Runtime> {
+    static EventLoopID eventLoopID(rz::Runtime& runtime) noexcept { return EventLoopID(&runtime); }
+    static void run(rz::Runtime& runtime) { runtime.run(); }
+    static void stop(rz::Runtime& runtime) noexcept { runtime.stop(); }
+    static bool isRunning(rz::Runtime& runtime) noexcept { return runtime.isRunning(); }
+};

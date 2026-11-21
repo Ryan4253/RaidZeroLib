@@ -1,6 +1,6 @@
 #pragma once
+#include "RaidZeroLib/ThirdParty/au/au.hpp"
 #include "RaidZeroLib/api/Pathing/DiscretePath.hpp"
-#include "au/au.hpp"
 
 namespace rz {
 

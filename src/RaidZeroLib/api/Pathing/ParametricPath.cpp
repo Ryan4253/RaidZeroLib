@@ -2,8 +2,8 @@
 
 #include <functional>
 
+#include "RaidZeroLib/ThirdParty/au/au.hpp"
 #include "RaidZeroLib/api/Geometry/Point.hpp"
-#include "au/au.hpp"
 
 namespace rz {
 

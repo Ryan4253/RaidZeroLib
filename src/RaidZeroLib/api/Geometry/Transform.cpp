@@ -1,7 +1,7 @@
 #include "RaidZeroLib/api/Geometry/Transform.hpp"
 
+#include "RaidZeroLib/ThirdParty/au/au.hpp"
 #include "RaidZeroLib/api/Geometry/Pose.hpp"
-#include "au/au.hpp"
 
 namespace rz {
 

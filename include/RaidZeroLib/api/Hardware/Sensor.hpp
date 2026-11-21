@@ -51,7 +51,7 @@ class Sensor {
 
   private:
     void sync() {
-        const std::uint64_t tick = Runtime::tickId();
+        const std::uint64_t tick = Runtime::globalTickId();
         if (tick == syncedTick) {
             return;
         }

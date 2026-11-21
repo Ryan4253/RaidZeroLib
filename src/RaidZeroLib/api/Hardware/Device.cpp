@@ -39,7 +39,7 @@ std::uint32_t Device::deviceEpoch() const {
 }
 
 void Device::refresh() const {
-    const std::uint64_t tick = Runtime::tickId();
+    const std::uint64_t tick = Runtime::globalTickId();
     if (tick == polledTick) {
         return;
     }

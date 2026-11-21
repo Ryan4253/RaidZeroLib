@@ -42,7 +42,7 @@ TEST_F(SensorTest, DeltaIsSharedWithinATickAndUnaffectedByReset) {
         EXPECT_NEAR(sensor.delta(), 3, EPSILON);
         EXPECT_NEAR(sensor.delta(), 3, EPSILON);  // a second reader in the same tick sees the same value
     };
-    rz::run(runtime, task());
+    runtime.run(task());
 }
 
 TEST_F(SensorTest, DeltaCoversTicksNobodyRead) {
@@ -55,7 +55,7 @@ TEST_F(SensorTest, DeltaCoversTicksNobodyRead) {
         }
         EXPECT_NEAR(sensor.delta(), 6, EPSILON);
     };
-    rz::run(runtime, task());
+    runtime.run(task());
 }
 
 TEST_F(SensorTest, DeltaIsZeroWhileDisconnectedAndOnReconnect) {
@@ -78,7 +78,7 @@ TEST_F(SensorTest, DeltaIsZeroWhileDisconnectedAndOnReconnect) {
         co_await rz::nextTick();
         EXPECT_NEAR(sensor.delta(), 2, EPSILON);
     };
-    rz::run(runtime, task());
+    runtime.run(task());
 }
 
 TEST_F(SensorTest, WorksWithUnits) {

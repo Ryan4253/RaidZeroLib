@@ -1,6 +1,6 @@
 #pragma once
-#include "RaidZeroLib/ThirdParty/au/au.hpp"
 #include "RaidZeroLib/api/Pathing/DiscretePath.hpp"
+#include "RaidZeroLib/api/Units/Units.hpp"
 
 namespace rz {
 
@@ -72,7 +72,7 @@ class ParametricPath {
      *
      * @note Returns 0 when |dP/dt| ≈ 0 (stationary/cusp).
      */
-    virtual au::QuantityD<au::Radians> getTheta(double t) const noexcept;
+    virtual Angle getTheta(double t) const noexcept;
 
     /**
      * @brief Signed curvature κ(t) = wedge(dP/dt, d²P/dt²) / |dP/dt|³.
@@ -86,7 +86,7 @@ class ParametricPath {
      *
      * @note Returns 0 when |dP/dt| is ~0 to avoid division by zero.
      */
-    virtual au::QuantityD<au::Inverse<au::Meters>> getCurvature(double t) const noexcept;
+    virtual Curvature getCurvature(double t) const noexcept;
 
     /**
      * @brief Arclength along the path between parameters @p tStart and @p tEnd.
@@ -100,7 +100,7 @@ class ParametricPath {
      *
      * @pre 0 ≤ tStart ≤ tEnd ≤ 1.
      */
-    virtual au::QuantityD<au::Meters> getLength(double tStart = 0, double tEnd = 1) const noexcept;
+    virtual Length getLength(double tStart = 0, double tEnd = 1) const noexcept;
 
     /**
      * @brief Advance the parameter by a target arclength measured along the path.
@@ -115,9 +115,9 @@ class ParametricPath {
      *
      * @note If @p distance == 0 or t == 1, returns 1.
      */
-    virtual double stepT(double t, au::QuantityD<au::Meters> distance) const noexcept;
+    virtual double stepT(double t, Length distance) const noexcept;
 
-    virtual DiscretePath toDiscrete(au::QuantityD<au::Meters> distance, bool includeEnd = true) const;
+    virtual DiscretePath toDiscrete(Length distance, bool includeEnd = true) const;
 };
 
 }  // namespace rz

@@ -5,14 +5,14 @@
 
 namespace rz {
 
-Point::Point(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y) noexcept : x(x), y(y) {}
+Point::Point(Length x, Length y) noexcept : x(x), y(y) {}
 
-Point::Point(au::QuantityD<au::Meters> magnitude, const Rotation& angle) noexcept
+Point::Point(Length magnitude, const Rotation& angle) noexcept
     : x(magnitude * angle.Cos()), y(magnitude * angle.Sin()) {}
 
-au::QuantityD<au::Meters> Point::X() const noexcept { return x; }
+Length Point::X() const noexcept { return x; }
 
-au::QuantityD<au::Meters> Point::Y() const noexcept { return y; }
+Length Point::Y() const noexcept { return y; }
 
 Point Point::operator+(const Point& rhs) const noexcept { return Point(x + rhs.x, y + rhs.y); }
 
@@ -24,7 +24,7 @@ Point Point::operator*(double scalar) const noexcept { return Point(x * scalar, 
 
 Point Point::operator/(double scalar) const noexcept { return *this * (1.0 / scalar); }
 
-au::QuantityD<au::Radians> Point::theta() const noexcept {
+Angle Point::theta() const noexcept {
     if (x == au::ZERO && y == au::ZERO) {
         return au::ZERO;
     }
@@ -32,17 +32,15 @@ au::QuantityD<au::Radians> Point::theta() const noexcept {
     return au::arctan2(y, x);
 }
 
-au::QuantityD<au::Meters> Point::mag() const noexcept { return au::hypot(x, y); }
+Length Point::mag() const noexcept { return au::hypot(x, y); }
 
-au::QuantityD<au::Meters> Point::distTo(const Point& rhs) const noexcept { return au::hypot(rhs.x - x, rhs.y - y); }
+Length Point::distTo(const Point& rhs) const noexcept { return au::hypot(rhs.x - x, rhs.y - y); }
 
-au::QuantityD<au::Radians> Point::angleTo(const Point& rhs) const noexcept {
-    return constrainAngle180(rhs.theta() - theta());
-}
+Angle Point::angleTo(const Point& rhs) const noexcept { return constrainAngle180(rhs.theta() - theta()); }
 
-au::QuantityD<au::Squared<au::Meters>> Point::dot(const Point& rhs) const noexcept { return x * rhs.x + y * rhs.y; }
+Area Point::dot(const Point& rhs) const noexcept { return x * rhs.x + y * rhs.y; }
 
-au::QuantityD<au::Squared<au::Meters>> Point::wedge(const Point& rhs) const noexcept { return x * rhs.y - y * rhs.x; }
+Area Point::wedge(const Point& rhs) const noexcept { return x * rhs.y - y * rhs.x; }
 
 Point Point::project(const Point& rhs) const noexcept { return rhs * (this->dot(rhs) / rhs.dot(rhs)); }
 
@@ -54,7 +52,7 @@ Point Point::rotateBy(const Rotation& rhs) const noexcept {
 
 bool Point::isApprox(const Point& rhs) const noexcept { return this->distTo(rhs) <= au::meters(1e-9); }
 
-au::QuantityD<au::Meters> circumradius(const Point& A, const Point& B, const Point& C) noexcept {
+Length circumradius(const Point& A, const Point& B, const Point& C) noexcept {
     // Circumradius of a triangle with vertex A, B, C is (a * b * c) / (4 * area)
     // https://artofproblemsolving.com/wiki/index.php/Circumradius
 
@@ -72,7 +70,7 @@ au::QuantityD<au::Meters> circumradius(const Point& A, const Point& B, const Poi
 }
 
 std::optional<double> circleLineIntersection(const Point& start, const Point& end, const Point& center,
-                                             au::QuantityD<au::Meters> radius) noexcept {
+                                             Length radius) noexcept {
     const Point d = end - start;
     const Point f = start - center;
 

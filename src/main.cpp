@@ -1,7 +1,7 @@
 #include "main.h"
 
 #include "RaidZeroLib/api/Runtime/Runtime.hpp"
-#include "RaidZeroLib/impl/Pros/ProsPlatform.hpp"
+#include "RaidZeroLib/impl/Pros/Runtime/ProsPlatform.hpp"
 
 // Runtime smoke test for real hardware (excluded from the library build).
 // Shows tick count, measured tick period and a sleepFor() heartbeat on the brain screen.
@@ -20,11 +20,11 @@ rz::Task<> tickMonitor(rz::Runtime& runtime) {
     for (;;) {
         co_await rz::estimatesReady();
         const double dtMs = rz::dt().in(au::milli(au::seconds));
-        if (runtime.tickIndex() > 1 && dtMs > worstMs) {
+        if (runtime.tickCount() > 1 && dtMs > worstMs) {
             worstMs = dtMs;
         }
-        if (runtime.tickIndex() % 50 == 0) {
-            pros::lcd::print(0, "tick %llu", static_cast<unsigned long long>(runtime.tickIndex()));
+        if (runtime.tickCount() % 50 == 0) {
+            pros::lcd::print(0, "tick %llu", static_cast<unsigned long long>(runtime.tickCount()));
             pros::lcd::print(1, "dt %.2f ms  worst %.2f ms", dtMs, worstMs);
         }
     }

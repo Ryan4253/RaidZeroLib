@@ -15,11 +15,11 @@ const Point& Transform::getPoint() const noexcept { return point; }
 
 const Rotation& Transform::getRotation() const noexcept { return rotation; }
 
-au::QuantityD<au::Meters> Transform::X() const noexcept { return point.X(); }
+Length Transform::X() const noexcept { return point.X(); }
 
-au::QuantityD<au::Meters> Transform::Y() const noexcept { return point.Y(); }
+Length Transform::Y() const noexcept { return point.Y(); }
 
-au::QuantityD<au::Radians> Transform::Theta() const noexcept { return rotation.Theta(); }
+Angle Transform::Theta() const noexcept { return rotation.Theta(); }
 
 Transform Transform::operator+(const Transform& rhs) const noexcept {
     return Transform(Pose(), Pose().transformBy(*this).transformBy(rhs));

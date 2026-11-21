@@ -108,9 +108,9 @@ class DiscretePath {
      * Endpoints and collinear triples yield 0.
      *
      * @param index Vertex index at which to evaluate curvature.
-     * @return Curvature in 1/meters (`au::QuantityD<au::Inverse<au::Meters>>`).
+     * @return Curvature in 1/meters (`Curvature`).
      */
-    au::QuantityD<au::Inverse<au::Meters>> getCurvature(std::size_t index) const noexcept;
+    Curvature getCurvature(std::size_t index) const noexcept;
 
     /// @brief Number of waypoints.
     size_type size() const noexcept;

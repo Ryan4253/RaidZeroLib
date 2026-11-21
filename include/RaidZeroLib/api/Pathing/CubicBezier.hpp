@@ -50,8 +50,7 @@ class CubicBezier : public ParametricPath {
          *
          * @pre `magnitude > 0`.
          */
-        Knot(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y, au::QuantityD<au::Radians> theta,
-             au::QuantityD<au::Meters> magnitude) noexcept;
+        Knot(Length x, Length y, Angle theta, Length magnitude) noexcept;
 
         /// @brief Returns the anchor position (x, y) of the control knot.
         Point getPoint() const noexcept;
@@ -63,10 +62,10 @@ class CubicBezier : public ParametricPath {
         Point getBackwardControl() const noexcept;
 
       private:
-        au::QuantityD<au::Meters> x;
-        au::QuantityD<au::Meters> y;
-        au::QuantityD<au::Radians> theta;
-        au::QuantityD<au::Meters> magnitude;
+        Length x;
+        Length y;
+        Angle theta;
+        Length magnitude;
     };
 
     /**

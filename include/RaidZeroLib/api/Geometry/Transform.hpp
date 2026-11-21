@@ -52,13 +52,13 @@ class Transform {
     const Rotation& getRotation() const noexcept;
 
     /// @brief X translation (meters).
-    au::QuantityD<au::Meters> X() const noexcept;
+    Length X() const noexcept;
 
     /// @brief Y translation (meters).
-    au::QuantityD<au::Meters> Y() const noexcept;
+    Length Y() const noexcept;
 
     /// @brief Heading delta (radians, in (-π, π]).
-    au::QuantityD<au::Radians> Theta() const noexcept;
+    Angle Theta() const noexcept;
 
     /**
      * @brief SE(2) composition (apply this, then rhs).

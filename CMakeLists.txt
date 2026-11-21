@@ -1,4 +1,4 @@
-# Host build: platform-independent library code (include/RaidZeroLib/api, src/RaidZeroLib/api) + unit tests.
+# Host build: platform-independent library code (api + impl/Simulation) + unit tests.
 # The V5 build uses the PROS Makefile instead.
 cmake_minimum_required(VERSION 3.22)
 project(RaidZeroLib CXX)
@@ -20,7 +20,9 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
-file(GLOB_RECURSE RZ_API_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/RaidZeroLib/api/*.cpp)
+file(GLOB_RECURSE RZ_API_SOURCES CONFIGURE_DEPENDS
+    ${CMAKE_SOURCE_DIR}/src/RaidZeroLib/api/*.cpp
+    ${CMAKE_SOURCE_DIR}/src/RaidZeroLib/impl/Simulation/*.cpp)
 add_library(rz_api STATIC ${RZ_API_SOURCES})
 target_include_directories(rz_api PUBLIC ${CMAKE_SOURCE_DIR}/include)
 target_compile_options(rz_api PUBLIC

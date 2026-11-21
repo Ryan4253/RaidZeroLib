@@ -6,9 +6,9 @@ namespace rz {
 /// @brief Fake clock for host tests: sleeping jumps time forward, so runs are instant and deterministic.
 class SimulationPlatform final : public Platform {
   public:
-    [[nodiscard]] Duration now() const override { return time; }
+    [[nodiscard]] Time now() const override { return time; }
 
-    void sleepUntil(Duration target) override {
+    void sleepUntil(Time target) override {
         if (target > time) {
             time = target;
         }
@@ -18,7 +18,7 @@ class SimulationPlatform final : public Platform {
     void advance(Duration duration) { time += duration; }
 
   private:
-    Duration time{};
+    Time time{};
 };
 
 }  // namespace rz

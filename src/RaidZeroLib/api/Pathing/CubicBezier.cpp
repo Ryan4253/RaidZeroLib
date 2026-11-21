@@ -6,8 +6,7 @@
 
 namespace rz {
 
-CubicBezier::Knot::Knot(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y, au::QuantityD<au::Radians> theta,
-                        au::QuantityD<au::Meters> magnitude) noexcept
+CubicBezier::Knot::Knot(Length x, Length y, Angle theta, Length magnitude) noexcept
     : x(x), y(y), theta(theta), magnitude(magnitude) {
     assert(magnitude > au::ZERO);
 };

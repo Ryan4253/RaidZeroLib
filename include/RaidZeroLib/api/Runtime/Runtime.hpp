@@ -8,7 +8,7 @@
 
 #include "RaidZeroLib/api/Runtime/Platform.hpp"
 #include "RaidZeroLib/api/Runtime/Task.hpp"  // also provides corral::detail::IntrusiveList
-#include "RaidZeroLib/api/Runtime/Time.hpp"
+#include "RaidZeroLib/api/Units/Units.hpp"
 
 namespace rz {
 
@@ -77,7 +77,7 @@ class [[nodiscard("co_await this")]] SleepAwaiter : public corral::detail::Intru
   private:
     friend class Runtime;
     Duration duration;
-    Duration deadline{};
+    Time deadline{};
     std::coroutine_handle<> handle;
 };
 
@@ -106,24 +106,38 @@ class Runtime {
     /// @brief The most recently constructed runtime that is still alive.
     [[nodiscard]] static Runtime& current();
 
+    /// @brief The current runtime, or nullptr if none exists (e.g. while globals are being constructed).
+    [[nodiscard]] static Runtime* tryCurrent() noexcept { return current_; }
+
     /// @brief Time at the start of the current tick.
-    [[nodiscard]] Duration now() const noexcept { return now_; }
+    [[nodiscard]] Time now() const noexcept { return now_; }
     /// @brief Time between the start of the previous tick and this one.
     [[nodiscard]] Duration dt() const noexcept { return dt_; }
     /// @brief Number of ticks started so far (0 before the first tick).
-    [[nodiscard]] std::uint64_t tickIndex() const noexcept { return tickIndex_; }
+    [[nodiscard]] std::uint64_t tickCount() const noexcept { return tickCount_; }
+
+    /// @brief Changes every tick of every runtime and when a runtime is created; never repeats.
+    /// Use it as the key for per-tick caches (a new runtime restarts `tickCount()` at 0).
+    [[nodiscard]] static std::uint64_t tickId() noexcept { return tickId_; }
     [[nodiscard]] Duration period() const noexcept { return config.period; }
     /// @brief Where the coroutine most recently resumed by a tick stage was waiting. For diagnostics.
     [[nodiscard]] const std::source_location& lastResumed() const noexcept { return lastResumed_; }
+
+  private:
+    friend class TickAwaiter;
+    friend class SleepAwaiter;
+    friend struct corral::EventLoopTraits<Runtime>;  // run via rz::run(runtime, task), not directly
+    template <class Awaitable>
+    friend decltype(auto) run(Runtime& runtime, Awaitable&& task);
+
+    /// Called by rz::run before the task starts: corral runs the task up to its first suspension before
+    /// the loop's first tick, so `now()` (and deadlines computed from it) must already be current.
+    void prepareToRun() noexcept;
 
     // corral EventLoopTraits hooks
     void run();
     void stop() noexcept { stopRequested = true; }
     [[nodiscard]] bool isRunning() const noexcept { return running; }
-
-  private:
-    friend class TickAwaiter;
-    friend class SleepAwaiter;
 
     void enqueue(TickAwaiter& awaiter) noexcept;
     void addTimer(SleepAwaiter& awaiter) noexcept;
@@ -137,15 +151,17 @@ class Runtime {
     std::array<corral::detail::IntrusiveList<TickAwaiter>, 3> stages;
     corral::detail::IntrusiveList<SleepAwaiter> timers;
 
-    Duration now_{};
+    Time now_{};
     Duration dt_{};
-    std::uint64_t tickIndex_ = 0;
+    std::uint64_t tickCount_ = 0;
     std::source_location lastResumed_{};
     bool running = false;
     bool stopRequested = false;
+    bool firstTickOfRun = true;
     Runtime* previous = nullptr;
 
     static inline Runtime* current_ = nullptr;
+    static inline std::uint64_t tickId_ = 0;
 };
 
 /// @brief Resumes at the start of the next tick, before estimators run. For estimator loops.
@@ -183,7 +199,7 @@ template <std::predicate P>
 }
 
 /// @brief Time at the start of the current tick of the current runtime.
-[[nodiscard]] inline Duration now() { return Runtime::current().now(); }
+[[nodiscard]] inline Time now() { return Runtime::current().now(); }
 
 /// @brief Duration of the current tick of the current runtime.
 [[nodiscard]] inline Duration dt() { return Runtime::current().dt(); }
@@ -191,6 +207,7 @@ template <std::predicate P>
 /// @brief Runs `task` on `runtime` until it completes and returns its result.
 template <class Awaitable>
 decltype(auto) run(Runtime& runtime, Awaitable&& task) {
+    runtime.prepareToRun();
     return corral::run(runtime, std::forward<Awaitable>(task));
 }
 

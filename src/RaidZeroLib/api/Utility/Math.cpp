@@ -8,13 +8,9 @@ double constrainAngle360(double angle) noexcept { return angle - 360.0 * std::fl
 
 double constrainAngle180(double angle) noexcept { return angle - 360.0 * std::floor((angle + 180.0) * (1.0 / 360.0)); }
 
-au::QuantityD<au::Radians> constrainAngle360(au::QuantityD<au::Radians> angle) noexcept {
-    return au::degrees(constrainAngle360(angle.in(au::degrees)));
-}
+Angle constrainAngle360(Angle angle) noexcept { return au::degrees(constrainAngle360(angle.in(au::degrees))); }
 
-au::QuantityD<au::Radians> constrainAngle180(au::QuantityD<au::Radians> angle) noexcept {
-    return au::degrees(constrainAngle180(angle.in(au::degrees)));
-}
+Angle constrainAngle180(Angle angle) noexcept { return au::degrees(constrainAngle180(angle.in(au::degrees))); }
 
 double sinc(double x) noexcept {
     if (std::abs(x) < 1e-9) {

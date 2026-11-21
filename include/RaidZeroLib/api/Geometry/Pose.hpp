@@ -37,7 +37,7 @@ class Pose {
      * @param y Y coordinate (meters).
      * @param rotation Heading (normalized to (-π, π]).
      */
-    Pose(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y, const Rotation& rotation) noexcept;
+    Pose(Length x, Length y, const Rotation& rotation) noexcept;
 
     /**
      * @brief Constructs from Cartesian components and an angle.
@@ -46,7 +46,7 @@ class Pose {
      * @param y Y coordinate (meters).
      * @param angle Heading angle (radians), normalized to (-π, π].
      */
-    Pose(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y, au::QuantityD<au::Radians> angle) noexcept;
+    Pose(Length x, Length y, Angle angle) noexcept;
 
     /// @brief Access the position.
     const Point& getPoint() const noexcept;
@@ -55,13 +55,13 @@ class Pose {
     const Rotation& getRotation() const noexcept;
 
     /// @brief X position (meters).
-    au::QuantityD<au::Meters> X() const noexcept;
+    Length X() const noexcept;
 
     /// @brief Y position (meters).
-    au::QuantityD<au::Meters> Y() const noexcept;
+    Length Y() const noexcept;
 
     /// @brief Heading angle (radians, in (-π, π]).
-    au::QuantityD<au::Radians> Theta() const noexcept;
+    Angle Theta() const noexcept;
 
     /**
      * @brief Applies a rigid transform to this pose (pose ⊕ transform).
@@ -130,6 +130,6 @@ class Pose {
  * @param point Target point.
  * @return Curvature in 1/meters.
  */
-au::QuantityD<au::Inverse<au::Meters>> curvatureToPoint(const Pose& pose, const Point& point) noexcept;
+Curvature curvatureToPoint(const Pose& pose, const Point& point) noexcept;
 
 }  // namespace rz

@@ -1,16 +1,19 @@
 #include <gtest/gtest.h>
 
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "RaidZeroLib/api/Runtime/Runtime.hpp"
-#include "RaidZeroLib/impl/Simulation/SimulationPlatform.hpp"
+#include "RaidZeroLib/impl/Simulation/Runtime/SimulationPlatform.hpp"
 
 namespace {
 
 constexpr double EPSILON = 1e-9;
 
 double toMilliseconds(rz::Duration duration) { return duration.in(au::milli(au::seconds)); }
+
+double toMilliseconds(rz::Time time) { return toMilliseconds(time - rz::Time{}); }
 
 class RuntimeTest : public ::testing::Test {
   protected:
@@ -23,7 +26,7 @@ class RuntimeTest : public ::testing::Test {
 TEST_F(RuntimeTest, ImmediateTaskReturnsWithoutTicking) {
     auto task = []() -> rz::Task<int> { co_return 42; };
     EXPECT_EQ(rz::run(runtime, task()), 42);
-    EXPECT_EQ(runtime.tickIndex(), 0u);
+    EXPECT_EQ(runtime.tickCount(), 0u);
 }
 
 TEST_F(RuntimeTest, NextTickAdvancesOneTickPerAwait) {
@@ -32,7 +35,7 @@ TEST_F(RuntimeTest, NextTickAdvancesOneTickPerAwait) {
     auto task = [&]() -> rz::Task<> {
         for (int i = 0; i < 3; ++i) {
             co_await rz::nextTick();
-            ticks.push_back(runtime.tickIndex());
+            ticks.push_back(runtime.tickCount());
             times.push_back(toMilliseconds(rz::now()));
         }
     };
@@ -51,19 +54,19 @@ TEST_F(RuntimeTest, StagesRunInOrderWithinATick) {
     auto estimator = [&]() -> rz::Task<> {
         for (int i = 0; i < 2; ++i) {
             co_await rz::sensorsReady();
-            log.push_back("estimate" + std::to_string(runtime.tickIndex()));
+            log.push_back("estimate" + std::to_string(runtime.tickCount()));
         }
     };
     auto mechanism = [&]() -> rz::Task<> {
         for (int i = 0; i < 2; ++i) {
             co_await rz::estimatesReady();
-            log.push_back("mechanism" + std::to_string(runtime.tickIndex()));
+            log.push_back("mechanism" + std::to_string(runtime.tickCount()));
         }
     };
     auto logger = [&]() -> rz::Task<> {
         for (int i = 0; i < 2; ++i) {
             co_await rz::commandsWritten();
-            log.push_back("log" + std::to_string(runtime.tickIndex()));
+            log.push_back("log" + std::to_string(runtime.tickCount()));
         }
     };
     // Start them in reverse order: stage order must not depend on start order.
@@ -76,9 +79,9 @@ TEST_F(RuntimeTest, WaitingAgainInSameStageResumesNextTick) {
     std::vector<std::uint64_t> ticks;
     auto task = [&]() -> rz::Task<> {
         co_await rz::estimatesReady();
-        ticks.push_back(runtime.tickIndex());
+        ticks.push_back(runtime.tickCount());
         co_await rz::estimatesReady();
-        ticks.push_back(runtime.tickIndex());
+        ticks.push_back(runtime.tickCount());
     };
     rz::run(runtime, task());
     EXPECT_EQ(ticks, (std::vector<std::uint64_t>{1, 2}));
@@ -88,9 +91,9 @@ TEST_F(RuntimeTest, LaterStageInSameTickResumesSameTick) {
     std::vector<std::uint64_t> ticks;
     auto task = [&]() -> rz::Task<> {
         co_await rz::sensorsReady();
-        ticks.push_back(runtime.tickIndex());
+        ticks.push_back(runtime.tickCount());
         co_await rz::estimatesReady();  // still ahead in this tick
-        ticks.push_back(runtime.tickIndex());
+        ticks.push_back(runtime.tickCount());
     };
     rz::run(runtime, task());
     EXPECT_EQ(ticks, (std::vector<std::uint64_t>{1, 1}));
@@ -110,7 +113,7 @@ TEST_F(RuntimeTest, SleepForResumesAtFirstTickPastDeadline) {
 TEST_F(RuntimeTest, SleepForZeroDoesNotSuspend) {
     auto task = [&]() -> rz::Task<> { co_await rz::sleepFor(au::ZERO); };
     rz::run(runtime, task());
-    EXPECT_EQ(runtime.tickIndex(), 0u);
+    EXPECT_EQ(runtime.tickCount(), 0u);
 }
 
 TEST_F(RuntimeTest, AnyOfCancelsLoserAndUnlinksItsAwaiter) {
@@ -143,7 +146,7 @@ TEST_F(RuntimeTest, UntilWaitsForPredicate) {
     };
     auto waiter = [&]() -> rz::Task<> {
         co_await rz::until([&] { return counter >= 4; });
-        doneAt = runtime.tickIndex();
+        doneAt = runtime.tickCount();
     };
     rz::run(runtime, rz::anyOf(counting(), waiter()));
     EXPECT_EQ(doneAt, 4u);  // estimator stage of tick 4 makes it true; until sees it the same tick
@@ -152,7 +155,7 @@ TEST_F(RuntimeTest, UntilWaitsForPredicate) {
 TEST_F(RuntimeTest, UntilAlreadyTrueDoesNotSuspend) {
     auto task = [&]() -> rz::Task<> { co_await rz::until([] { return true; }); };
     rz::run(runtime, task());
-    EXPECT_EQ(runtime.tickIndex(), 0u);
+    EXPECT_EQ(runtime.tickCount(), 0u);
 }
 
 TEST_F(RuntimeTest, SlowTickSkipsAheadInsteadOfBursting) {
@@ -180,4 +183,45 @@ TEST_F(RuntimeTest, CurrentIsMostRecentRuntime) {
         EXPECT_EQ(&rz::Runtime::current(), &other);
     }
     EXPECT_EQ(&rz::Runtime::current(), &runtime);
+}
+
+TEST_F(RuntimeTest, SleepForBeforeFirstTickMeasuresFromRunStart) {
+    platform.advance(au::seconds(30.0));  // the brain has been on for a while
+    double startedAt = -1;
+    double wokeAt = -1;
+    auto task = [&]() -> rz::Task<> {
+        startedAt = toMilliseconds(rz::now());
+        co_await rz::sleepFor(au::seconds(2.0));  // before the first tick
+        wokeAt = toMilliseconds(rz::now());
+    };
+    rz::run(runtime, task());
+    EXPECT_NEAR(startedAt, 30000, EPSILON);
+    EXPECT_NEAR(wokeAt, 32000, EPSILON);
+}
+
+TEST_F(RuntimeTest, SecondRunStartsWithNormalDt) {
+    auto ticks = [&]() -> rz::Task<> {
+        for (int i = 0; i < 3; ++i) {
+            co_await rz::nextTick();
+        }
+    };
+    rz::run(runtime, ticks());
+    platform.advance(au::seconds(5.0));  // time passes between runs
+    double firstDt = -1;
+    auto task = [&]() -> rz::Task<> {
+        co_await rz::nextTick();
+        firstDt = toMilliseconds(rz::dt());
+    };
+    rz::run(runtime, task());
+    EXPECT_NEAR(firstDt, 10, EPSILON);
+}
+
+TEST(RuntimeLifetimeTest, CurrentSurvivesOutOfOrderDestruction) {
+    rz::SimulationPlatform platform;
+    auto first = std::make_unique<rz::Runtime>(platform);
+    auto second = std::make_unique<rz::Runtime>(platform);
+    first.reset();  // destroyed out of order
+    EXPECT_EQ(rz::Runtime::tryCurrent(), second.get());
+    second.reset();
+    EXPECT_EQ(rz::Runtime::tryCurrent(), nullptr);
 }

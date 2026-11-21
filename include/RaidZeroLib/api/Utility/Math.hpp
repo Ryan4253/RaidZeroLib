@@ -2,7 +2,7 @@
 #include <optional>
 #include <utility>
 
-#include "RaidZeroLib/ThirdParty/au/au.hpp"
+#include "RaidZeroLib/api/Units/Units.hpp"
 
 namespace rz {
 
@@ -24,10 +24,10 @@ template <typename T>
 [[nodiscard]] double constrainAngle180(double angle) noexcept;
 
 /// @brief Wraps an angle to [0, 2π).
-[[nodiscard]] au::QuantityD<au::Radians> constrainAngle360(au::QuantityD<au::Radians> angle) noexcept;
+[[nodiscard]] Angle constrainAngle360(Angle angle) noexcept;
 
 /// @brief Wraps an angle to [-π, π).
-[[nodiscard]] au::QuantityD<au::Radians> constrainAngle180(au::QuantityD<au::Radians> angle) noexcept;
+[[nodiscard]] Angle constrainAngle180(Angle angle) noexcept;
 
 /// @brief sin(x) / x, numerically stable near zero.
 [[nodiscard]] double sinc(double x) noexcept;

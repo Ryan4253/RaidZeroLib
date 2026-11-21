@@ -6,14 +6,13 @@
 
 namespace rz {
 
-Twist::Twist(au::QuantityD<au::Meters> dX, au::QuantityD<au::Meters> dY, au::QuantityD<au::Radians> dTheta) noexcept
-    : dx(dX), dy(dY), dtheta(constrainAngle180(dTheta)) {}
+Twist::Twist(Length dX, Length dY, Angle dTheta) noexcept : dx(dX), dy(dY), dtheta(constrainAngle180(dTheta)) {}
 
-au::QuantityD<au::Meters> Twist::dX() const noexcept { return dx; }
+Length Twist::dX() const noexcept { return dx; }
 
-au::QuantityD<au::Meters> Twist::dY() const noexcept { return dy; }
+Length Twist::dY() const noexcept { return dy; }
 
-au::QuantityD<au::Radians> Twist::dTheta() const noexcept { return dtheta; }
+Angle Twist::dTheta() const noexcept { return dtheta; }
 
 bool Twist::isApprox(const Twist& rhs) const noexcept {
     const Point point(dx, dy);

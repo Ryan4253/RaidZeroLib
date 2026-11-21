@@ -41,7 +41,7 @@ const Point& DiscretePath::back() const noexcept { return path.back(); }
 
 std::size_t DiscretePath::size() const noexcept { return path.size(); }
 
-au::QuantityD<au::Inverse<au::Meters>> DiscretePath::getCurvature(std::size_t index) const noexcept {
+Curvature DiscretePath::getCurvature(std::size_t index) const noexcept {
     if (index == 0 || index >= path.size() - 1) {
         return au::ZERO;
     }

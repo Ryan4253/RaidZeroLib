@@ -7,9 +7,9 @@
 
 namespace rz {
 
-au::QuantityD<au::Radians> ParametricPath::getTheta(double t) const noexcept { return getVelocity(t).theta(); }
+Angle ParametricPath::getTheta(double t) const noexcept { return getVelocity(t).theta(); }
 
-au::QuantityD<au::Inverse<au::Meters>> ParametricPath::getCurvature(double t) const noexcept {
+Curvature ParametricPath::getCurvature(double t) const noexcept {
     const Point velocity = getVelocity(t);
     const Point acceleration = getAcceleration(t);
     const auto speed = velocity.mag();
@@ -21,7 +21,7 @@ au::QuantityD<au::Inverse<au::Meters>> ParametricPath::getCurvature(double t) co
     return velocity.wedge(acceleration) / (speed * speed * speed);
 }
 
-double ParametricPath::stepT(double t, au::QuantityD<au::Meters> distance) const noexcept {
+double ParametricPath::stepT(double t, Length distance) const noexcept {
     if (t == 1 || distance == au::ZERO) {
         return 1;
     }
@@ -56,12 +56,12 @@ double ParametricPath::stepT(double t, au::QuantityD<au::Meters> distance) const
     return std::min(1.0, t + dt);
 }
 
-au::QuantityD<au::Meters> ParametricPath::getLength(double tStart, double tEnd) const noexcept {
+Length ParametricPath::getLength(double tStart, double tEnd) const noexcept {
     if (tStart == tEnd) {
         return au::ZERO;
     }
 
-    using Meters = au::QuantityD<au::Meters>;
+    using Meters = Length;
 
     const auto gaussLegendre5 = [&](double start, double end) {
         constexpr std::array<double, 5> X = {-0.9061798459386640, -0.5384693101056831, 0.0, 0.5384693101056831,
@@ -100,7 +100,7 @@ au::QuantityD<au::Meters> ParametricPath::getLength(double tStart, double tEnd) 
     };
 
     std::function<Meters(double, double, Meters, unsigned int)> gaussLegendreAdaptive;
-    gaussLegendreAdaptive = [&](double start, double end, au::QuantityD<au::Meters> tol, unsigned int depth) {
+    gaussLegendreAdaptive = [&](double start, double end, Length tol, unsigned int depth) {
         const Meters length5 = gaussLegendre5(start, end);
         const Meters length8 = gaussLegendre8(start, end);
 
@@ -117,7 +117,7 @@ au::QuantityD<au::Meters> ParametricPath::getLength(double tStart, double tEnd) 
     return gaussLegendreAdaptive(tStart, tEnd, TOLERANCE, MAX_DEPTH);
 }
 
-DiscretePath ParametricPath::toDiscrete(au::QuantityD<au::Meters> distance, bool includeEnd) const {
+DiscretePath ParametricPath::toDiscrete(Length distance, bool includeEnd) const {
     std::vector<Point> path;
 
     for (double t = 0; t < 1;) {

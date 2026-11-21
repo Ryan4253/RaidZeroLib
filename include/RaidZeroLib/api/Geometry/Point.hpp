@@ -1,7 +1,7 @@
 #pragma once
 #include <optional>
 
-#include "RaidZeroLib/ThirdParty/au/au.hpp"
+#include "RaidZeroLib/api/Units/Units.hpp"
 
 namespace rz {
 
@@ -31,7 +31,7 @@ class Point {
      * @param x X component (length units, e.g., meters).
      * @param y Y component (length units, e.g., meters).
      */
-    Point(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y) noexcept;
+    Point(Length x, Length y) noexcept;
 
     /**
      * @brief Constructs a point from polar form.
@@ -42,21 +42,21 @@ class Point {
      * @param magnitude Vector length (meters).
      * @param rotation Heading as a `Rotation`.
      */
-    Point(au::QuantityD<au::Meters> magnitude, const Rotation& rotation) noexcept;
+    Point(Length magnitude, const Rotation& rotation) noexcept;
 
     /**
      * @brief X coordinate.
      *
      * @return X component (meters).
      */
-    au::QuantityD<au::Meters> X() const noexcept;
+    Length X() const noexcept;
 
     /**
      * @brief Y coordinate.
      *
      * @return Y component (meters).
      */
-    au::QuantityD<au::Meters> Y() const noexcept;
+    Length Y() const noexcept;
 
     /**
      * @brief Vector addition.
@@ -106,14 +106,14 @@ class Point {
      *
      * @return Angle in radians.
      */
-    au::QuantityD<au::Radians> theta() const noexcept;
+    Angle theta() const noexcept;
 
     /**
      * @brief Magnitude (Euclidean norm).
      *
      * @return `hypot(x, y)` in meters.
      */
-    au::QuantityD<au::Meters> mag() const noexcept;
+    Length mag() const noexcept;
 
     /**
      * @brief Euclidean distance to another point.
@@ -121,7 +121,7 @@ class Point {
      * @param rhs Other point.
      * @return Distance in meters.
      */
-    au::QuantityD<au::Meters> distTo(const Point& rhs) const noexcept;
+    Length distTo(const Point& rhs) const noexcept;
 
     /**
      * @brief Signed smallest-angle direction from this point’s heading to another’s.
@@ -131,7 +131,7 @@ class Point {
      * @param rhs Other point.
      * @return Angle difference in radians.
      */
-    au::QuantityD<au::Radians> angleTo(const Point& rhs) const noexcept;
+    Angle angleTo(const Point& rhs) const noexcept;
 
     /**
      * @brief Dot (inner) product.
@@ -139,7 +139,7 @@ class Point {
      * @param rhs Other vector.
      * @return x*rhs.x + y*rhs.y (units: m²).
      */
-    au::QuantityD<au::Squared<au::Meters>> dot(const Point& rhs) const noexcept;
+    Area dot(const Point& rhs) const noexcept;
 
     /**
      * @brief 2D wedge (scalar cross) product.
@@ -152,7 +152,7 @@ class Point {
      * @param rhs Other vector.
      * @return Signed area (units: m²).
      */
-    au::QuantityD<au::Squared<au::Meters>> wedge(const Point& rhs) const noexcept;
+    Area wedge(const Point& rhs) const noexcept;
 
     /**
      * @brief Projection of this vector onto another.
@@ -186,8 +186,8 @@ class Point {
     bool isApprox(const Point& rhs) const noexcept;
 
   private:
-    au::QuantityD<au::Meters> x = au::ZERO;
-    au::QuantityD<au::Meters> y = au::ZERO;
+    Length x = au::ZERO;
+    Length y = au::ZERO;
 };
 
 /**
@@ -203,7 +203,7 @@ class Point {
  * @param C Vertex C.
  * @return Circumradius in meters.
  */
-au::QuantityD<au::Meters> circumradius(const Point& A, const Point& B, const Point& C) noexcept;
+Length circumradius(const Point& A, const Point& B, const Point& C) noexcept;
 
 /**
  * @brief Intersection of a circle with a line segment.
@@ -222,6 +222,6 @@ au::QuantityD<au::Meters> circumradius(const Point& A, const Point& B, const Poi
  * @return `t` in `[0, 1]` for the intersection point, or `std::nullopt`.
  */
 std::optional<double> circleLineIntersection(const Point& start, const Point& end, const Point& center,
-                                             au::QuantityD<au::Meters> radius) noexcept;
+                                             Length radius) noexcept;
 
 }  // namespace rz

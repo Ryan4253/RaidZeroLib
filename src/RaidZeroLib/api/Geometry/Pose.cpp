@@ -9,21 +9,19 @@ namespace rz {
 
 Pose::Pose(const Point& point, const Rotation& rotation) noexcept : point(point), rotation(rotation) {}
 
-Pose::Pose(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y, const Rotation& rotation) noexcept
-    : point(x, y), rotation(rotation) {}
+Pose::Pose(Length x, Length y, const Rotation& rotation) noexcept : point(x, y), rotation(rotation) {}
 
-Pose::Pose(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y, au::QuantityD<au::Radians> angle) noexcept
-    : point(x, y), rotation(angle) {}
+Pose::Pose(Length x, Length y, Angle angle) noexcept : point(x, y), rotation(angle) {}
 
 const Point& Pose::getPoint() const noexcept { return point; }
 
 const Rotation& Pose::getRotation() const noexcept { return rotation; }
 
-au::QuantityD<au::Meters> Pose::X() const noexcept { return point.X(); }
+Length Pose::X() const noexcept { return point.X(); }
 
-au::QuantityD<au::Meters> Pose::Y() const noexcept { return point.Y(); }
+Length Pose::Y() const noexcept { return point.Y(); }
 
-au::QuantityD<au::Radians> Pose::Theta() const noexcept { return rotation.Theta(); }
+Angle Pose::Theta() const noexcept { return rotation.Theta(); }
 
 Pose Pose::transformBy(const Transform& rhs) const noexcept {
     return Pose(point + rhs.getPoint().rotateBy(rotation), rotation + rhs.getRotation());
@@ -78,7 +76,7 @@ bool Pose::isApprox(const Pose& rhs) const noexcept {
     return point.isApprox(rhs.point) && rotation.isApprox(rhs.rotation);
 }
 
-au::QuantityD<au::Inverse<au::Meters>> curvatureToPoint(const Pose& pose, const Point& point) noexcept {
+Curvature curvatureToPoint(const Pose& pose, const Point& point) noexcept {
     const auto dx = point.X() - pose.X();
     const auto dy = point.Y() - pose.Y();
     const auto sideL = sin(pose.Theta()) * dx - cos(pose.Theta()) * dy;

@@ -1,5 +1,5 @@
 #pragma once
-#include "RaidZeroLib/ThirdParty/au/au.hpp"
+#include "RaidZeroLib/api/Units/Units.hpp"
 
 namespace rz {
 
@@ -22,28 +22,28 @@ class Twist {
      * @param dy Translational displacement along the Y-axis (meters).
      * @param dtheta Rotational displacement (radians).
      */
-    Twist(au::QuantityD<au::Meters> dx, au::QuantityD<au::Meters> dy, au::QuantityD<au::Radians> dtheta) noexcept;
+    Twist(Length dx, Length dy, Angle dtheta) noexcept;
 
     /**
      * @brief Differential translation along X.
      *
      * @return Displacement in meters.
      */
-    au::QuantityD<au::Meters> dX() const noexcept;
+    Length dX() const noexcept;
 
     /**
      * @brief Differential translation along Y.
      *
      * @return Displacement in meters.
      */
-    au::QuantityD<au::Meters> dY() const noexcept;
+    Length dY() const noexcept;
 
     /**
      * @brief Differential rotation about +Z (right-handed, CCW positive).
      *
      * @return Angular displacement in radians, normalized to (-π, π].
      */
-    au::QuantityD<au::Radians> dTheta() const noexcept;
+    Angle dTheta() const noexcept;
 
     /**
      * @brief Approximate equality check with tight tolerance.
@@ -58,9 +58,9 @@ class Twist {
     bool isApprox(const Twist& rhs) const noexcept;
 
   private:
-    au::QuantityD<au::Meters> dx = au::ZERO;
-    au::QuantityD<au::Meters> dy = au::ZERO;
-    au::QuantityD<au::Radians> dtheta = au::ZERO;
+    Length dx = au::ZERO;
+    Length dy = au::ZERO;
+    Angle dtheta = au::ZERO;
 };
 
 }  // namespace rz

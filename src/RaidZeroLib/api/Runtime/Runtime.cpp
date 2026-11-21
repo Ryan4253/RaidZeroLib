@@ -17,12 +17,23 @@ void SleepAwaiter::await_suspend(std::coroutine_handle<> waiting) {
 Runtime::Runtime(Platform& platform, Config config)
     : platform(platform), config(config), dt_(config.period), previous(current_) {
     current_ = this;
+    ++tickId_;
 }
 
 Runtime::~Runtime() {
-    if (current_ == this) {
-        current_ = previous;
+    // Unlink from the chain of live runtimes wherever this one is, so destruction order doesn't matter.
+    for (Runtime** link = &current_; *link != nullptr; link = &(*link)->previous) {
+        if (*link == this) {
+            *link = previous;
+            break;
+        }
     }
+}
+
+void Runtime::prepareToRun() noexcept {
+    now_ = platform.now();
+    dt_ = config.period;
+    firstTickOfRun = true;
 }
 
 Runtime& Runtime::current() {
@@ -42,8 +53,9 @@ void Runtime::addTimer(SleepAwaiter& awaiter) noexcept {
 void Runtime::run() {
     running = true;
     stopRequested = false;
+    firstTickOfRun = true;
 
-    Duration next = platform.now();
+    Time next = platform.now();
     while (!stopRequested) {
         tick();
         if (stopRequested) {
@@ -51,7 +63,7 @@ void Runtime::run() {
         }
 
         next += config.period;
-        const Duration currentTime = platform.now();
+        const Time currentTime = platform.now();
         if (currentTime > next + config.period) {
             next = currentTime;  // fell more than a period behind: skip ahead instead of bursting ticks
         }
@@ -62,12 +74,12 @@ void Runtime::run() {
 }
 
 void Runtime::tick() {
-    const Duration tickStart = platform.now();
-    if (tickIndex_ > 0) {
-        dt_ = tickStart - now_;
-    }
+    const Time tickStart = platform.now();
+    dt_ = firstTickOfRun ? config.period : tickStart - now_;
+    firstTickOfRun = false;
     now_ = tickStart;
-    ++tickIndex_;
+    ++tickCount_;
+    ++tickId_;
 
     resumeStage(TickStage::Sensors);
     resumeExpiredTimers();
@@ -101,7 +113,9 @@ void Runtime::resumeExpiredTimers() {
     corral::detail::IntrusiveList<SleepAwaiter> expired;
     for (auto it = timers.begin(); it != timers.end();) {
         SleepAwaiter& awaiter = *it++;  // advance first: push_back moves it out of `timers`
-        if (awaiter.deadline <= now_) {
+        // Tick times accumulate floating-point error; without a tolerance a deadline that lands exactly
+        // on a tick could fire one tick late.
+        if (awaiter.deadline <= now_ + au::micro(au::seconds)(1.0)) {
             expired.push_back(awaiter);
         }
     }

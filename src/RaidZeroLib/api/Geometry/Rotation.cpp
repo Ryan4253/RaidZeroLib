@@ -4,14 +4,14 @@
 
 namespace rz {
 
-Rotation::Rotation(au::QuantityD<au::Radians> theta) noexcept : theta(constrainAngle180(theta)) {}
+Rotation::Rotation(Angle theta) noexcept : theta(constrainAngle180(theta)) {}
 
-Rotation::Rotation(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y) noexcept
+Rotation::Rotation(Length x, Length y) noexcept
     : theta(x == au::ZERO && y == au::ZERO ? au::ZERO : au::arctan2(y, x)) {}
 
 Rotation::Rotation(double x, double y) noexcept : theta(x == 0 && y == 0 ? au::ZERO : au::radians(std::atan2(y, x))) {}
 
-au::QuantityD<au::Radians> Rotation::Theta() const noexcept { return theta; }
+Angle Rotation::Theta() const noexcept { return theta; }
 
 double Rotation::Sin() const noexcept { return au::sin(theta); }
 

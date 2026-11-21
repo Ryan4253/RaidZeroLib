@@ -1,5 +1,5 @@
 #pragma once
-#include "RaidZeroLib/ThirdParty/au/au.hpp"
+#include "RaidZeroLib/api/Units/Units.hpp"
 
 namespace rz {
 
@@ -27,7 +27,7 @@ class Rotation {
      *
      * @param theta the angle.
      */
-    explicit Rotation(au::QuantityD<au::Radians> theta) noexcept;
+    explicit Rotation(Angle theta) noexcept;
 
     /**
      * @brief Constructs from a Cartesian vector (x, y).
@@ -38,7 +38,7 @@ class Rotation {
      * @param x X component (length units).
      * @param y Y component (length units).
      */
-    Rotation(au::QuantityD<au::Meters> x, au::QuantityD<au::Meters> y) noexcept;
+    Rotation(Length x, Length y) noexcept;
 
     /**
      * @brief Constructs from a Cartesian vector (x, y).
@@ -56,7 +56,7 @@ class Rotation {
      *
      * @return Angle in radians.
      */
-    au::QuantityD<au::Radians> Theta() const noexcept;
+    Angle Theta() const noexcept;
 
     /**
      * @brief Sine of the rotation.
@@ -132,7 +132,7 @@ class Rotation {
     bool isApprox(const Rotation& rhs) const noexcept;
 
   private:
-    au::QuantityD<au::Radians> theta = au::ZERO;
+    Angle theta = au::ZERO;
 };
 
 }  // namespace rz

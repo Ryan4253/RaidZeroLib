@@ -7,7 +7,9 @@ namespace rz {
 Task<> Odometry::loop() {
     for (;;) {
         co_await sensorsUpdated();
-        pose_ = pose_.exp(displacement());
+        const Twist moved = displacement();
+        pose_ = pose_.exp(moved);
+        distance_ += moved.dX();
     }
 }
 

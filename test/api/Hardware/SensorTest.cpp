@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "RaidZeroLib/api/Geometry/Rotation.hpp"
 #include "RaidZeroLib/api/Hardware/Sensor.hpp"
 #include "RaidZeroLib/api/Hardware/SensorView.hpp"
 #include "RaidZeroLib/api/Runtime/Runtime.hpp"
@@ -137,6 +138,36 @@ TEST_F(SensorTest, WorksWithUnits) {
         angle.set(au::degrees(135.0));
         co_await rz::estimatorsUpdated();
         EXPECT_NEAR(view.get().in(au::degrees), 45, EPSILON);
+    };
+    runtime.run(task());
+}
+
+TEST_F(SensorTest, RotationDeltaTakesTheShortWayAcrossPlusMinus180) {
+    rz::SimulationSensor<rz::Rotation> heading;
+    heading.set(rz::Rotation{au::degrees(179.0)});
+    auto task = [&]() -> rz::Task<> {
+        co_await rz::estimatorsUpdated();
+        (void)heading.get();
+        heading.set(rz::Rotation{au::degrees(-179.0)});
+        co_await rz::estimatorsUpdated();
+        EXPECT_NEAR(heading.delta().Theta().in(au::degrees), 2.0, EPSILON);
+    };
+    runtime.run(task());
+}
+
+TEST_F(SensorTest, RotationContinuesAcrossAPowerCycle) {
+    rz::SimulationSensor<rz::Rotation> heading;
+    rz::SensorView<rz::Rotation> view{heading};
+    auto task = [&]() -> rz::Task<> {
+        heading.set(rz::Rotation{au::degrees(170.0)});
+        co_await rz::estimatorsUpdated();
+        EXPECT_NEAR(view.get().Theta().in(au::degrees), 170.0, EPSILON);
+        heading.reconnect(rz::Rotation{});  // a recalibrated IMU starts again at 0°
+        co_await rz::estimatorsUpdated();
+        EXPECT_NEAR(heading.get().Theta().in(au::degrees), 170.0, EPSILON);
+        heading.set(rz::Rotation{au::degrees(20.0)});
+        co_await rz::estimatorsUpdated();
+        EXPECT_NEAR(heading.get().Theta().in(au::degrees), -170.0, EPSILON);  // 190°, wrapped
     };
     runtime.run(task());
 }

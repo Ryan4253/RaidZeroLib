@@ -56,6 +56,14 @@ TEST(RotationTest, subtraction) {
     EXPECT_NEAR(diff.Theta().in(au::degrees), -30, EPSILON);
 }
 
+TEST(RotationTest, compoundAdditionAndSubtraction) {
+    rz::Rotation angle(au::degrees(170));
+    angle += rz::Rotation(au::degrees(20));
+    EXPECT_NEAR(angle.Theta().in(au::degrees), -170, EPSILON);
+    angle -= rz::Rotation(au::degrees(20));
+    EXPECT_NEAR(angle.Theta().in(au::degrees), 170, EPSILON);
+}
+
 TEST(RotationTest, negation) {
     rz::Rotation angle(au::degrees(30));
     rz::Rotation neg = -angle;

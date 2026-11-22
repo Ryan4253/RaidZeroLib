@@ -23,6 +23,10 @@ Rotation Rotation::operator+(const Rotation& rhs) const noexcept { return Rotati
 
 Rotation Rotation::operator-(const Rotation& rhs) const noexcept { return *this + -rhs; }
 
+Rotation& Rotation::operator+=(const Rotation& rhs) noexcept { return *this = *this + rhs; }
+
+Rotation& Rotation::operator-=(const Rotation& rhs) noexcept { return *this = *this - rhs; }
+
 Rotation Rotation::operator-() const noexcept { return *this * -1; }
 
 Rotation Rotation::operator*(double scalar) const noexcept { return Rotation(theta * scalar); }

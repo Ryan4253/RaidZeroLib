@@ -96,6 +96,16 @@ class Rotation {
     Rotation operator-(const Rotation& rhs) const noexcept;
 
     /**
+     * @brief Adds `rhs` to this rotation, normalized.
+     */
+    Rotation& operator+=(const Rotation& rhs) noexcept;
+
+    /**
+     * @brief Subtracts `rhs` from this rotation, normalized.
+     */
+    Rotation& operator-=(const Rotation& rhs) noexcept;
+
+    /**
      * @brief Unary negation.
      *
      * @return New rotation equal to `-theta`, normalized.

@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "RaidZeroLib/api/Runtime/Competition.hpp"
+#include "RaidZeroLib/api/Runtime/Robot.hpp"
 #include "RaidZeroLib/api/Runtime/Runtime.hpp"
 #include "RaidZeroLib/impl/Simulation/Runtime/SimulationPlatform.hpp"
 
@@ -15,8 +15,8 @@ class CompetitionTest : public ::testing::Test {
   protected:
     /// Runs the supervisor alongside `script`, which changes modes; stops when the script finishes.
     template <class Script>
-    void runWith(rz::CompetitionModes modes, Script script) {
-        auto supervised = [&]() -> rz::Task<> { co_await rz::anyOf(rz::competition(std::move(modes)), script()); };
+    void runWith(rz::RobotConfig config, Script script) {
+        auto supervised = [&]() -> rz::Task<> { co_await rz::anyOf(rz::robot(std::move(config)), script()); };
         runtime.run(supervised());
     }
 

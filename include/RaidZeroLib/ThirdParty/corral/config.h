@@ -59,7 +59,8 @@
 // supported way to interact with the _same_ corral tasks from multiple
 // threads; each thread is expected to be its own parallel universe.
 // RaidZeroLib: vendored from https://github.com/hudson-trading/corral @ e9ece78 (asio and ThreadPool
-// headers removed). RaidZeroLib uses corral::detail::IntrusiveList in its runtime; recheck on upgrade.
+// headers removed). RaidZeroLib uses corral::detail::IntrusiveList (runtime) and
+// corral::detail::ScopeGuard (Chassis); recheck both on upgrade.
 // RaidZeroLib patch: default to 'static'. On the V5, thread_local compiles to reads of the
 // TPIDRURO thread-pointer register, which PROS does not set up per task. RaidZeroLib runs all
 // corral tasks on a single PROS task, so a plain static executor pointer is correct.

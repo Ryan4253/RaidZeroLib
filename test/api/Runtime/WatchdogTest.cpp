@@ -63,7 +63,7 @@ TEST(WatchdogTest, RuntimeReportsTicksAndWhereCoroutinesWereWaiting) {
     std::source_location afterSleep{};
     auto task = [&]() -> rz::Task<> {
         tickLine = __LINE__ + 1;
-        co_await rz::nextTick();
+        co_await rz::estimatorsUpdated();
         afterTick = watchdog.lastResumed();
         sleepLine = __LINE__ + 1;
         co_await rz::sleepFor(au::milli(au::seconds)(20.0));

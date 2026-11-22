@@ -19,7 +19,7 @@ rz::Task<> autonomousRoutine() {
 rz::Task<> driverControl() {
     rz::Duration worst{};
     for (;;) {
-        co_await rz::nextTick();
+        co_await rz::estimatorsUpdated();
         const rz::Runtime& runtime = rz::Runtime::current();
         if (runtime.tickCount() > 1 && rz::dt() > worst) {
             worst = rz::dt();

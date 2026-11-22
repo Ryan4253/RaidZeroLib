@@ -34,7 +34,7 @@ TEST_F(RuntimeTest, NextTickAdvancesOneTickPerAwait) {
     std::vector<double> times;
     auto task = [&]() -> rz::Task<> {
         for (int i = 0; i < 3; ++i) {
-            co_await rz::nextTick();
+            co_await rz::estimatorsUpdated();
             ticks.push_back(runtime.tickCount());
             times.push_back(toMilliseconds(rz::now()));
         }
@@ -51,36 +51,43 @@ TEST_F(RuntimeTest, NextTickAdvancesOneTickPerAwait) {
 
 TEST_F(RuntimeTest, StagesRunInOrderWithinATick) {
     std::vector<std::string> log;
+    auto device = [&]() -> rz::Task<> {
+        for (int i = 0; i < 2; ++i) {
+            co_await rz::tickStarted();
+            log.push_back("poll" + std::to_string(runtime.tickCount()));
+        }
+    };
     auto estimator = [&]() -> rz::Task<> {
         for (int i = 0; i < 2; ++i) {
-            co_await rz::sensorsReady();
+            co_await rz::sensorsUpdated();
             log.push_back("estimate" + std::to_string(runtime.tickCount()));
         }
     };
     auto mechanism = [&]() -> rz::Task<> {
         for (int i = 0; i < 2; ++i) {
-            co_await rz::estimatesReady();
+            co_await rz::estimatorsUpdated();
             log.push_back("mechanism" + std::to_string(runtime.tickCount()));
         }
     };
     auto logger = [&]() -> rz::Task<> {
         for (int i = 0; i < 2; ++i) {
-            co_await rz::commandsWritten();
+            co_await rz::componentsUpdated();
             log.push_back("log" + std::to_string(runtime.tickCount()));
         }
     };
     // Start them in reverse order: stage order must not depend on start order.
-    runtime.run(rz::allOf(logger(), mechanism(), estimator()));
+    runtime.run(rz::allOf(logger(), mechanism(), estimator(), device()));
 
-    EXPECT_EQ(log, (std::vector<std::string>{"estimate1", "mechanism1", "log1", "estimate2", "mechanism2", "log2"}));
+    EXPECT_EQ(log, (std::vector<std::string>{"poll1", "estimate1", "mechanism1", "log1", "poll2", "estimate2",
+                                             "mechanism2", "log2"}));
 }
 
 TEST_F(RuntimeTest, WaitingAgainInSameStageResumesNextTick) {
     std::vector<std::uint64_t> ticks;
     auto task = [&]() -> rz::Task<> {
-        co_await rz::estimatesReady();
+        co_await rz::estimatorsUpdated();
         ticks.push_back(runtime.tickCount());
-        co_await rz::estimatesReady();
+        co_await rz::estimatorsUpdated();
         ticks.push_back(runtime.tickCount());
     };
     runtime.run(task());
@@ -90,9 +97,9 @@ TEST_F(RuntimeTest, WaitingAgainInSameStageResumesNextTick) {
 TEST_F(RuntimeTest, LaterStageInSameTickResumesSameTick) {
     std::vector<std::uint64_t> ticks;
     auto task = [&]() -> rz::Task<> {
-        co_await rz::sensorsReady();
+        co_await rz::sensorsUpdated();
         ticks.push_back(runtime.tickCount());
-        co_await rz::estimatesReady();  // still ahead in this tick
+        co_await rz::estimatorsUpdated();  // still ahead in this tick
         ticks.push_back(runtime.tickCount());
     };
     runtime.run(task());
@@ -102,7 +109,7 @@ TEST_F(RuntimeTest, LaterStageInSameTickResumesSameTick) {
 TEST_F(RuntimeTest, SleepForResumesAtFirstTickPastDeadline) {
     double wokeAt = -1;
     auto task = [&]() -> rz::Task<> {
-        co_await rz::nextTick();  // t = 0
+        co_await rz::estimatorsUpdated();  // t = 0
         co_await rz::sleepFor(au::milli(au::seconds)(25.0));
         wokeAt = toMilliseconds(rz::now());
     };
@@ -120,7 +127,7 @@ TEST_F(RuntimeTest, AnyOfCancelsLoserAndUnlinksItsAwaiter) {
     int loopTicks = 0;
     auto loop = [&]() -> rz::Task<> {
         for (;;) {
-            co_await rz::estimatesReady();
+            co_await rz::estimatorsUpdated();
             ++loopTicks;
         }
     };
@@ -128,7 +135,7 @@ TEST_F(RuntimeTest, AnyOfCancelsLoserAndUnlinksItsAwaiter) {
         co_await rz::anyOf(loop(), rz::sleepFor(au::milli(au::seconds)(50.0)));
         // The cancelled loop must be gone: these ticks must not resume it.
         for (int i = 0; i < 3; ++i) {
-            co_await rz::nextTick();
+            co_await rz::estimatorsUpdated();
         }
     };
     runtime.run(task());
@@ -140,7 +147,7 @@ TEST_F(RuntimeTest, UntilWaitsForPredicate) {
     std::uint64_t doneAt = 0;
     auto counting = [&]() -> rz::Task<> {
         for (;;) {
-            co_await rz::sensorsReady();
+            co_await rz::sensorsUpdated();
             ++counter;
         }
     };
@@ -161,12 +168,12 @@ TEST_F(RuntimeTest, UntilAlreadyTrueDoesNotSuspend) {
 TEST_F(RuntimeTest, SlowTickSkipsAheadInsteadOfBursting) {
     std::vector<double> times;
     auto task = [&]() -> rz::Task<> {
-        co_await rz::nextTick();
+        co_await rz::estimatorsUpdated();
         times.push_back(toMilliseconds(rz::now()));
         platform.advance(au::milli(au::seconds)(35.0));  // this tick took 35 ms
-        co_await rz::nextTick();
+        co_await rz::estimatorsUpdated();
         times.push_back(toMilliseconds(rz::now()));
-        co_await rz::nextTick();
+        co_await rz::estimatorsUpdated();
         times.push_back(toMilliseconds(rz::now()));
     };
     runtime.run(task());
@@ -199,14 +206,14 @@ TEST_F(RuntimeTest, SleepForBeforeFirstTickMeasuresFromRunStart) {
 TEST_F(RuntimeTest, SecondRunStartsWithNormalDt) {
     auto ticks = [&]() -> rz::Task<> {
         for (int i = 0; i < 3; ++i) {
-            co_await rz::nextTick();
+            co_await rz::estimatorsUpdated();
         }
     };
     runtime.run(ticks());
     platform.advance(au::seconds(5.0));  // time passes between runs
     double firstDt = -1;
     auto task = [&]() -> rz::Task<> {
-        co_await rz::nextTick();
+        co_await rz::estimatorsUpdated();
         firstDt = toMilliseconds(rz::dt());
     };
     runtime.run(task());

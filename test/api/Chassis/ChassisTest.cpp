@@ -39,16 +39,16 @@ rz::Action<int> countForever() {
 
 class ChassisTest : public ::testing::Test {
   protected:
-    /// Runs the chassis's loop alongside `script` until the script finishes.
+    /// Runs the chassis alongside `script` until the script finishes.
     template <class Script>
     void runWith(Script script) {
-        auto both = [&]() -> rz::Task<> { co_await rz::anyOf(chassis.loop(), script()); };
+        auto both = [&]() -> rz::Task<> { co_await rz::anyOf(rz::Component::runAll(), script()); };
         runtime.run(both());
     }
 
     rz::Task<> ticks(int count) {
         for (int i = 0; i < count; ++i) {
-            co_await rz::nextTick();
+            co_await rz::estimatorsUpdated();
         }
     }
 

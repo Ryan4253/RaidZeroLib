@@ -62,18 +62,18 @@ TEST_F(SimulationMotorTest, ClampsVoltage) {
 TEST_F(SimulationMotorTest, DisconnectedMotorIgnoresCommandsAndReconnectRebaselines) {
     auto task = [&]() -> rz::Task<> {
         motor.setVoltage(au::volts(12.0));
-        co_await rz::nextTick();
+        co_await rz::estimatorsUpdated();
         (void)motor.encoder().delta();
 
         motor.setConnected(false);
         motor.setVoltage(au::volts(12.0));
         EXPECT_DOUBLE_EQ(motor.appliedVoltage().in(au::volts), 0.0);
-        co_await rz::nextTick();
+        co_await rz::estimatorsUpdated();
         EXPECT_FALSE(motor.encoder().connected());
         EXPECT_DOUBLE_EQ(motor.encoder().delta().in(au::degrees), 0.0);
 
         motor.setConnected(true);
-        co_await rz::nextTick();
+        co_await rz::estimatorsUpdated();
         EXPECT_DOUBLE_EQ(motor.encoder().delta().in(au::degrees), 0.0);
     };
     runtime.run(task());

@@ -25,10 +25,7 @@ class FakeDevice final : public rz::Device, public rz::Sensor<double> {
     [[nodiscard]] bool connected() const override { return deviceConnected(); }
 
   protected:
-    [[nodiscard]] double raw() const override {
-        refresh();
-        return cached;
-    }
+    [[nodiscard]] double raw() const override { return cached; }
     [[nodiscard]] std::uint32_t epoch() const override { return deviceEpoch(); }
 
   private:
@@ -52,6 +49,13 @@ class DeviceTest : public ::testing::Test {
     }
     void TearDown() override { rz::Log::setOutput(rz::Log::toStdout); }
 
+    /// Runs every device alongside `script` until the script finishes.
+    template <class Script>
+    void runWith(Script script) {
+        auto both = [&]() -> rz::Task<> { co_await rz::anyOf(rz::Component::runAll(), script()); };
+        runtime.run(both());
+    }
+
     rz::SimulationPlatform platform;
     rz::Runtime runtime{platform};
     std::vector<std::string> messages;
@@ -59,69 +63,65 @@ class DeviceTest : public ::testing::Test {
 
 }  // namespace
 
-TEST_F(DeviceTest, PollsAtMostOncePerTick) {
+TEST_F(DeviceTest, PollsOncePerTickWhetherOrNotAnythingReads) {
     FakeDevice device{1};
-    auto task = [&]() -> rz::Task<> {
-        co_await rz::nextTick();
+    runWith([&]() -> rz::Task<> {
+        co_await rz::estimatorsUpdated();
         (void)device.get();
         (void)device.get();
         (void)device.connected();
         const int pollsAfterFirstTick = device.polls;
-        co_await rz::nextTick();
-        (void)device.get();
-        EXPECT_EQ(device.polls, pollsAfterFirstTick + 1);
-    };
-    runtime.run(task());
+        co_await rz::estimatorsUpdated();
+        co_await rz::estimatorsUpdated();  // nothing reads in these two ticks
+        EXPECT_EQ(device.polls, pollsAfterFirstTick + 2);
+    });
 }
 
 TEST_F(DeviceTest, ConfiguresOnConnectAndAfterEveryReconnect) {
     FakeDevice device{1};
-    auto task = [&]() -> rz::Task<> {
-        co_await rz::nextTick();
+    runWith([&]() -> rz::Task<> {
+        co_await rz::estimatorsUpdated();
         EXPECT_TRUE(device.connected());
         EXPECT_EQ(device.configurations, 1);
         EXPECT_EQ(device.deviceEpoch(), 1u);
 
         device.hardwarePresent = false;
-        co_await rz::nextTick();
+        co_await rz::estimatorsUpdated();
         EXPECT_FALSE(device.connected());
 
         device.hardwarePresent = true;
-        co_await rz::nextTick();
+        co_await rz::estimatorsUpdated();
         EXPECT_TRUE(device.connected());
         EXPECT_EQ(device.configurations, 2);
         EXPECT_EQ(device.deviceEpoch(), 2u);
-    };
-    runtime.run(task());
+    });
     EXPECT_EQ(messages,
               (std::vector<std::string>{"FakeDevice on port 1 disconnected", "FakeDevice on port 1 reconnected"}));
 }
 
 TEST_F(DeviceTest, KeepsLastGoodValueWhileDisconnected) {
     FakeDevice device{1};
-    auto task = [&]() -> rz::Task<> {
+    runWith([&]() -> rz::Task<> {
         device.hardwareValue = 7;
-        co_await rz::nextTick();
+        co_await rz::estimatorsUpdated();
         EXPECT_EQ(device.get(), 7);
 
         device.hardwarePresent = false;
         device.hardwareValue = 1000;
-        co_await rz::nextTick();
+        co_await rz::estimatorsUpdated();
         EXPECT_EQ(device.get(), 7);
-    };
-    runtime.run(task());
+    });
 }
 
 TEST_F(DeviceTest, MissingAtStartupIsReportedOnce) {
     FakeDevice device{3};
     device.hardwarePresent = false;
-    auto task = [&]() -> rz::Task<> {
+    runWith([&]() -> rz::Task<> {
         for (int i = 0; i < 3; ++i) {
-            co_await rz::nextTick();
+            co_await rz::estimatorsUpdated();
             (void)device.connected();
         }
-    };
-    runtime.run(task());
+    });
     EXPECT_EQ(messages, (std::vector<std::string>{"FakeDevice on port 3 not detected"}));
 }
 
@@ -143,17 +143,17 @@ TEST(DeviceLifetimeTest, NoStaleReadingsAcrossRuntimes) {
         rz::Runtime runtime{platform};
         device.hardwareValue = 1;
         auto task = [&]() -> rz::Task<> {
-            co_await rz::nextTick();
+            co_await rz::estimatorsUpdated();
             EXPECT_EQ(device.get(), 1);
         };
-        runtime.run(task());
+        runtime.run(rz::anyOf(rz::Component::runAll(), task()));
     }
     rz::SimulationPlatform platform;
     rz::Runtime runtime{platform};
     device.hardwareValue = 2;
     auto task = [&]() -> rz::Task<> {
-        co_await rz::nextTick();  // tick 1 again, but a different runtime
+        co_await rz::estimatorsUpdated();  // tick 1 again, but a different runtime
         EXPECT_EQ(device.get(), 2);
     };
-    runtime.run(task());
+    runtime.run(rz::anyOf(rz::Component::runAll(), task()));
 }

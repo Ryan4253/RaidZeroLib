@@ -15,17 +15,18 @@ namespace rz {
 
 class Runtime;
 
-/// @brief Where in a tick a waiter is resumed. Ticks run the stages in this order.
+/// @brief Where in a tick a waiter is resumed, named after what has just finished. Ticks run the stages in this order.
 enum class TickStage : std::uint8_t {
-    Sensors,    ///< Start of the tick, before estimators. Estimator loops wait here.
-    Estimates,  ///< After every estimator ran. Mechanisms, autonomous and user code wait here.
-    Commands,   ///< After every mechanism wrote its outputs. Telemetry and logging wait here.
+    TickStarted,        ///< Nothing has run yet. Devices wait here to poll their hardware.
+    SensorsUpdated,     ///< Every device polled. Estimators, and code that only reacts to hardware, wait here.
+    EstimatorsUpdated,  ///< Every estimator ran. User code and mechanisms wait here.
+    ComponentsUpdated,  ///< Every component that writes ran. Logging and telemetry wait here.
 };
 
 /**
  * @brief Awaiter for the next occurrence of a tick stage. Always suspends.
  *
- * Created by `sensorsReady()`, `estimatesReady()`/`nextTick()` and `commandsWritten()`.
+ * Created by `tickStarted()`, `sensorsUpdated()`, `estimatorsUpdated()` and `componentsUpdated()`.
  */
 // Waiting never allocates: the awaiter (in the coroutine frame) is its own list node, and
 // unlinks itself when cancelled or destroyed.
@@ -86,9 +87,11 @@ class [[nodiscard("co_await this")]] SleepAwaiter : public corral::detail::Intru
 /**
  * @brief The single-threaded tick loop that drives every coroutine.
  *
- * Each tick, in order: resume `Sensors` waiters, expired timers, `Estimates` waiters, then
- * `Commands` waiters, then sleep until the next period. A coroutine that waits again while its
- * stage is being resumed lands in the next tick, so no loop can run twice in one tick.
+ * Each tick, in order: resume `TickStarted` waiters, `SensorsUpdated` waiters, expired timers,
+ * `EstimatorsUpdated` waiters, then `ComponentsUpdated` waiters, then sleep until the next period.
+ * Within a stage, waiters resume in the order they started waiting, so loops that wait once per tick
+ * keep their order from tick to tick. A coroutine that waits again while its stage is being resumed
+ * lands in the next tick, so no loop can run twice in one tick.
  *
  * It is corral's event loop: `runtime.run(task)` runs `task` to completion.
  */
@@ -150,7 +153,7 @@ class Runtime {
 
     Platform& platform;
     Config config;
-    std::array<corral::detail::IntrusiveList<TickAwaiter>, 3> stages;
+    std::array<corral::detail::IntrusiveList<TickAwaiter>, 4> stages;
     corral::detail::IntrusiveList<SleepAwaiter> timers;
 
     Time now_{};
@@ -164,40 +167,41 @@ class Runtime {
     static inline std::uint64_t globalTickId_ = 0;
 };
 
-/// @brief Resumes at the start of the next tick, before estimators run. For estimator loops.
-[[nodiscard]] inline TickAwaiter sensorsReady(
+/// @brief Resumes at the start of the next tick, before anything else runs. For device loops.
+[[nodiscard]] inline TickAwaiter tickStarted(std::source_location location = std::source_location::current()) noexcept {
+    return TickAwaiter{TickStage::TickStarted, location};
+}
+
+/// @brief Resumes in the next tick once every device has been polled. For estimators, and for code that only
+/// reacts to hardware. Estimates read here may still be from the previous tick.
+[[nodiscard]] inline TickAwaiter sensorsUpdated(
     std::source_location location = std::source_location::current()) noexcept {
-    return TickAwaiter{TickStage::Sensors, location};
+    return TickAwaiter{TickStage::SensorsUpdated, location};
 }
 
-/// @brief Resumes in the next tick after every estimator has updated. The default for everyone else.
-[[nodiscard]] inline TickAwaiter estimatesReady(
+/// @brief Resumes in the next tick once every estimator has run. For user code and mechanisms.
+[[nodiscard]] inline TickAwaiter estimatorsUpdated(
     std::source_location location = std::source_location::current()) noexcept {
-    return TickAwaiter{TickStage::Estimates, location};
+    return TickAwaiter{TickStage::EstimatorsUpdated, location};
 }
 
-/// @brief Alias for `estimatesReady()`.
-[[nodiscard]] inline TickAwaiter nextTick(std::source_location location = std::source_location::current()) noexcept {
-    return TickAwaiter{TickStage::Estimates, location};
-}
-
-/// @brief Resumes in the next tick after every mechanism has written its outputs.
-[[nodiscard]] inline TickAwaiter commandsWritten(
+/// @brief Resumes in the next tick once every component that writes has run. For logging and telemetry.
+[[nodiscard]] inline TickAwaiter componentsUpdated(
     std::source_location location = std::source_location::current()) noexcept {
-    return TickAwaiter{TickStage::Commands, location};
+    return TickAwaiter{TickStage::ComponentsUpdated, location};
 }
 
-/// @brief Resumes at the first tick whose start time is at least `duration` from now.
+/// @brief Resumes at `estimatorsUpdated` in the first tick whose start time is at least `duration` from now.
 [[nodiscard]] inline SleepAwaiter sleepFor(Duration duration,
                                            std::source_location location = std::source_location::current()) noexcept {
     return SleepAwaiter{duration, location};
 }
 
-/// @brief Waits until `pred()` is true, checking once per tick after estimates. Returns at once if already true.
+/// @brief Waits until `pred()` is true, checking once per tick at `estimatorsUpdated`. Returns at once if already true.
 template <std::predicate P>
 [[nodiscard]] Task<void> until(P pred) {
     while (!pred()) {
-        co_await estimatesReady();
+        co_await estimatorsUpdated();
     }
 }
 

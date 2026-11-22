@@ -52,7 +52,7 @@ TEST_F(LogTest, StampedWithTickTimeAndNumber) {
     rz::Runtime runtime{platform};
     auto task = [&]() -> rz::Task<> {
         for (int i = 0; i < 3; ++i) {
-            co_await rz::nextTick();
+            co_await rz::estimatorsUpdated();
         }
         rz::Log::info("hello");
         rz::Log::error("bad");

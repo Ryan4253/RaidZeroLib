@@ -1,6 +1,7 @@
 #include "RaidZeroLib/api/Runtime/Robot.hpp"
 
 #include "RaidZeroLib/api/Hardware/Device.hpp"
+#include "RaidZeroLib/api/Runtime/Component.hpp"
 #include "RaidZeroLib/api/Runtime/Runtime.hpp"
 
 namespace rz {
@@ -19,8 +20,10 @@ const std::function<Task<>()>& modeTask(const RobotConfig& config, CompetitionMo
     return config.disabled;
 }
 
-/// Runs the mode's coroutine (if any), then waits to be cancelled so a mode that finishes early is not restarted.
+/// @brief Runs the mode's coroutine (if any), then waits to be cancelled so a mode that finishes early is not
+/// restarted. User code starts at `estimatorsUpdated`, like everywhere else it runs.
 Task<> runMode(const std::function<Task<>()>& task) {
+    co_await estimatorsUpdated();
     if (task) {
         co_await task();
     }
@@ -30,7 +33,7 @@ Task<> runMode(const std::function<Task<>()>& task) {
 Task<> untilModeChanges(CompetitionMode mode) {
     for (;;) {
         // Checked first thing each tick, so a new mode is in effect before estimators and mechanisms run.
-        co_await sensorsReady();
+        co_await tickStarted();
         if (Runtime::current().competitionMode() != mode) {
             co_return;
         }
@@ -41,12 +44,9 @@ Task<> untilModeChanges(CompetitionMode mode) {
 
 Task<> robot(RobotConfig config) {
     Device::validatePorts();
-    Component::validate(config.components);
 
     CORRAL_WITH_NURSERY(nursery) {
-        for (Component& component : config.components) {
-            nursery.start([&component] { return component.loop(); });
-        }
+        nursery.start(Component::runAll);
         for (;;) {
             const CompetitionMode mode = Runtime::current().competitionMode();
             co_await anyOf(runMode(modeTask(config, mode)), untilModeChanges(mode));

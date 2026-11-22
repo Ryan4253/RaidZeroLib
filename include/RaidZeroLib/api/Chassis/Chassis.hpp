@@ -31,7 +31,7 @@ using Action = std::move_only_function<std::optional<Command>()>;
  * - Starting an action while another is running is a bug and throws `std::logic_error`.
  * - On ticks with no action running, `stop()` is called. On the tick an action finishes, the last command is left
  *   in place instead, so back-to-back actions chain smoothly.
- * - `loop()` does the per-tick stepping; `rz::start` runs it for the whole program.
+ * - Its loop steps the running action once per tick, at `estimatorsUpdated()`, for the whole program.
  *
  * `Command` is the drivetrain's command type (e.g. wheel voltages, wheel speeds or chassis speeds); subclasses
  * implement `apply()` and `stop()` for their hardware. Other mechanisms (lifts, flywheels, intakes) are setpoint
@@ -45,9 +45,6 @@ class Chassis : public Component {
 
     [[nodiscard]] bool busy() const noexcept { return running.has_value(); }
 
-    /// @brief Steps the running action (or calls `stop()`) once per tick, in the control phase.
-    [[nodiscard]] Task<> loop() override;
-
   protected:
     explicit Chassis(std::string_view name) : Component(name) {}
 
@@ -58,12 +55,13 @@ class Chassis : public Component {
     virtual void stop() = 0;
 
   private:
+    /// @brief Steps the running action (or calls `stop()`) once per tick.
+    Task<> loop() override;
+
     struct Running {
         Action<Command>* action;
         corral::Event* done;
     };
-
-    void step();
 
     std::optional<Running> running;
 };
@@ -91,29 +89,21 @@ Task<> Chassis<Command>::run(Action<Command> action) {
 template <class Command>
 Task<> Chassis<Command>::loop() {
     for (;;) {
-        co_await nextTick();
-        step();
+        co_await estimatorsUpdated();
+        if (!running) {
+            stop();
+            continue;
+        }
+        if (const std::optional<Command> command = (*running->action)()) {
+            apply(*command);
+            continue;
+        }
+        // The action is done. Leave its last command in place for this tick, so a next action started right away
+        // (motion chaining) takes over without a stopped tick in between.
+        corral::Event* done = running->done;
+        running.reset();
+        done->trigger();
     }
-}
-
-template <class Command>
-void Chassis<Command>::step() {
-    if (!running) {
-        stop();
-        return;
-    }
-
-    const std::optional<Command> command = (*running->action)();
-    if (command) {
-        apply(*command);
-        return;
-    }
-
-    corral::Event* done = running->done;
-    running.reset();
-    done->trigger();
-    // Leave the last command in place for this tick, so a next action started right away (motion chaining)
-    // takes over without a stopped tick in between.
 }
 
 }  // namespace rz

@@ -1,46 +1,37 @@
 #pragma once
 #include <cstdint>
-#include <limits>
-#include <string_view>
+
+#include "RaidZeroLib/api/Runtime/Component.hpp"
 
 namespace rz {
 
 /**
  * @brief Base for anything plugged into a V5 smart port. The only layer that talks to hardware.
  *
- * - Reads are lazy: the first access in a tick calls `poll()`, later accesses that tick reuse it.
+ * - A component that polls its hardware at `tickStarted()`, so every reading is this tick's by `sensorsUpdated()`.
+ *   It is only polled while `rz::robot` (or `Component::runAll()`) runs.
  * - A failed read keeps the last good values and marks the device disconnected (logged once).
  * - `onConnect()` applies configuration on the first connection and again after every reconnect,
  *   since devices lose their settings when they power-cycle.
  * - Constructors only store configuration, so devices can be globals in any file.
  */
-class Device {
+class Device : public Component {
   public:
-    Device(const Device&) = delete;
-    Device& operator=(const Device&) = delete;
-    Device(Device&&) = delete;
-    Device& operator=(Device&&) = delete;
-
     [[nodiscard]] std::uint8_t port() const noexcept { return port_; }
 
-    /// @brief Human-readable device type, used in log messages (e.g. "RotationSensor").
-    [[nodiscard]] std::string_view kind() const noexcept { return kind_; }
-
     /// @brief Whether this tick's read succeeded.
-    [[nodiscard]] bool deviceConnected() const;
+    [[nodiscard]] bool deviceConnected() const noexcept { return connected_; }
 
     /// @brief Increments on every (re)connection.
-    [[nodiscard]] std::uint32_t deviceEpoch() const;
+    [[nodiscard]] std::uint32_t deviceEpoch() const noexcept { return epoch_; }
 
     /// @brief Throws `std::runtime_error` if two devices are constructed on the same port.
     static void validatePorts();
 
   protected:
+    /// @param kind Human-readable device type, used as the component name in log messages (e.g. "RotationSensor").
     Device(std::uint8_t port, std::string_view kind);
-    virtual ~Device();
-
-    /// @brief Polls the hardware once per tick. Call before reading cached values.
-    void refresh() const;
+    ~Device() override;
 
     /// @brief Reads the hardware into cached members. Returns false if the read failed (keep old values).
     virtual bool poll() = 0;
@@ -49,13 +40,15 @@ class Device {
     virtual void onConnect() {}
 
   private:
-    std::uint8_t port_;
-    std::string_view kind_;
+    Task<> loop() final;
 
-    mutable std::uint64_t polledTick = std::numeric_limits<std::uint64_t>::max();
-    mutable bool connected_ = false;
-    mutable bool reportedMissing = false;
-    mutable std::uint32_t epoch_ = 0;
+    /// @brief Polls once and tracks connecting, disconnecting and reconnecting.
+    void refresh();
+
+    std::uint8_t port_;
+    bool connected_ = false;
+    bool reportedMissing = false;
+    std::uint32_t epoch_ = 0;
 
     Device* nextDevice = nullptr;  // intrusive list of all devices, for port validation
 };

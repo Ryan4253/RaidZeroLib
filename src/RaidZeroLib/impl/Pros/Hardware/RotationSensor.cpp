@@ -1,11 +1,16 @@
 #include "RaidZeroLib/impl/Pros/Hardware/RotationSensor.hpp"
 
-#include <cmath>
-
 #include "pros/error.h"
 #include "pros/rotation.h"
 
 namespace rz {
+
+namespace {
+
+// The way the shaft turns, seen from the sensor's front face, for the angle to count up when not reversed in PROS.
+constexpr Direction V5_POSITIVE = Direction::Clockwise;
+
+}  // namespace
 
 RotationSensor::RotationSensor(std::uint8_t port, Config config) : Device(port, "RotationSensor"), config(config) {}
 
@@ -19,14 +24,9 @@ bool RotationSensor::poll() {
     if (centidegrees == PROS_ERR) {
         return false;
     }
-    const double sign = config.reversed ? -1.0 : 1.0;
+    const double sign = config.positive == V5_POSITIVE ? 1.0 : -1.0;
     position = au::degrees(sign * centidegrees / 100.0);
     return true;
-}
-
-void RotationSensor::onConnect() {
-    const auto milliseconds = static_cast<std::uint32_t>(std::lround(config.dataRate.in(au::milli(au::seconds))));
-    pros::c::rotation_set_data_rate(port(), milliseconds);
 }
 
 }  // namespace rz

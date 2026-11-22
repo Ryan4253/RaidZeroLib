@@ -1,5 +1,6 @@
 #pragma once
 #include "RaidZeroLib/api/Hardware/Device.hpp"
+#include "RaidZeroLib/api/Hardware/Direction.hpp"
 #include "RaidZeroLib/api/Hardware/Sensor.hpp"
 #include "RaidZeroLib/api/Units/Units.hpp"
 
@@ -9,8 +10,8 @@ namespace rz {
 class RotationSensor final : public Device, public Sensor<Angle> {
   public:
     struct Config {
-        bool reversed = false;
-        Duration dataRate = au::milli(au::seconds)(10.0);  ///< 5 ms minimum
+        /// The way the shaft turns, looking at the sensor's front face, for the angle to count up.
+        Direction positive = Direction::Counterclockwise;
     };
 
     explicit RotationSensor(std::uint8_t port) : RotationSensor(port, Config{}) {}
@@ -24,7 +25,6 @@ class RotationSensor final : public Device, public Sensor<Angle> {
 
   private:
     bool poll() override;
-    void onConnect() override;
 
     Config config;
     Angle position{};

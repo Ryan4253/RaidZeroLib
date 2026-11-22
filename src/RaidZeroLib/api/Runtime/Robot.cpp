@@ -1,21 +1,22 @@
-#include "RaidZeroLib/api/Runtime/Competition.hpp"
+#include "RaidZeroLib/api/Runtime/Robot.hpp"
 
+#include "RaidZeroLib/api/Hardware/Device.hpp"
 #include "RaidZeroLib/api/Runtime/Runtime.hpp"
 
 namespace rz {
 
 namespace {
 
-const std::function<Task<>()>& modeTask(const CompetitionModes& modes, CompetitionMode mode) {
+const std::function<Task<>()>& modeTask(const RobotConfig& config, CompetitionMode mode) {
     switch (mode) {
         case CompetitionMode::Autonomous:
-            return modes.autonomous;
+            return config.autonomous;
         case CompetitionMode::Driver:
-            return modes.driver;
+            return config.driver;
         case CompetitionMode::Disabled:
             break;
     }
-    return modes.disabled;
+    return config.disabled;
 }
 
 /// Runs the mode's coroutine (if any), then waits to be cancelled so a mode that finishes early is not restarted.
@@ -38,11 +39,20 @@ Task<> untilModeChanges(CompetitionMode mode) {
 
 }  // namespace
 
-Task<> competition(CompetitionModes modes) {
-    for (;;) {
-        const CompetitionMode mode = Runtime::current().competitionMode();
-        co_await anyOf(runMode(modeTask(modes, mode)), untilModeChanges(mode));
-    }
+Task<> robot(RobotConfig config) {
+    Device::validatePorts();
+    Component::validate(config.components);
+
+    CORRAL_WITH_NURSERY(nursery) {
+        for (Component& component : config.components) {
+            nursery.start([&component] { return component.loop(); });
+        }
+        for (;;) {
+            const CompetitionMode mode = Runtime::current().competitionMode();
+            co_await anyOf(runMode(modeTask(config, mode)), untilModeChanges(mode));
+        }
+        co_return corral::join;
+    };
 }
 
 }  // namespace rz

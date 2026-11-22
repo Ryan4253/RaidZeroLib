@@ -1,4 +1,5 @@
 #pragma once
+#include "RaidZeroLib/api/Geometry/Rotation.hpp"
 #include "RaidZeroLib/api/Hardware/Sensor.hpp"
 #include "RaidZeroLib/api/Odometry/Odometry.hpp"
 
@@ -20,7 +21,7 @@ class TwoEncoderImuOdometry final : public Odometry {
     };
 
     /// @param heading Counterclockwise positive, e.g. an `InertialSensor`.
-    TwoEncoderImuOdometry(Sensor<Length>& forward, Sensor<Length>& sideways, Sensor<Angle>& heading, Config config);
+    TwoEncoderImuOdometry(Sensor<Length>& forward, Sensor<Length>& sideways, Sensor<Rotation>& heading, Config config);
 
   protected:
     [[nodiscard]] Twist displacement() override;
@@ -28,7 +29,7 @@ class TwoEncoderImuOdometry final : public Odometry {
   private:
     Sensor<Length>& forward;
     Sensor<Length>& sideways;
-    Sensor<Angle>& heading;
+    Sensor<Rotation>& heading;
     Config config;
 };
 

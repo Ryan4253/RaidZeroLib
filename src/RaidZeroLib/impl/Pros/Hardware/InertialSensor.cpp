@@ -13,7 +13,7 @@ bool InertialSensor::connected() const { return deviceConnected() && !isCalibrat
 
 bool InertialSensor::calibrating() const { return isCalibrating; }
 
-Angle InertialSensor::raw() const { return heading; }
+Rotation InertialSensor::raw() const { return Rotation{heading}; }
 
 bool InertialSensor::poll() {
     const auto status = pros::c::imu_get_status(port());

@@ -52,7 +52,7 @@ class OdometryTest : public ::testing::Test {
     rz::SimulationSensor<rz::Angle> leftEncoder;
     rz::SimulationSensor<rz::Angle> rightEncoder;
     rz::SimulationSensor<rz::Angle> sidewaysEncoder;
-    rz::SimulationSensor<rz::Angle> imu;
+    rz::SimulationSensor<rz::Rotation> imu;
     rz::TrackingWheel left{leftEncoder, DIAMETER};
     rz::TrackingWheel right{rightEncoder, DIAMETER};
     rz::TrackingWheel sideways{sidewaysEncoder, DIAMETER};
@@ -138,7 +138,7 @@ TEST_F(OdometryTest, TwoEncoderImuTurnInPlaceWithOffsetWheels) {
         left, sideways, imu, {.forwardOffset = meters(0.1), .sidewaysOffset = meters(-0.1)}};
     const double turn = PI / 2;
     move([&](double f) {
-        imu.set(radians(f * turn));
+        imu.set(rz::Rotation{radians(f * turn)});
         leftEncoder.set(radians(-f * 0.1 * turn));  // a wheel left of the center rolls backward
         sidewaysEncoder.set(radians(f * -0.1 * turn));
     });
@@ -148,10 +148,29 @@ TEST_F(OdometryTest, TwoEncoderImuTurnInPlaceWithOffsetWheels) {
 TEST_F(OdometryTest, TwoEncoderImuFollowsAnArc) {
     rz::TwoEncoderImuOdometry odometry{left, sideways, imu, {}};  // both wheels on the tracking center's lines
     move([&](double f) {
-        imu.set(radians(f * PI / 2));
+        imu.set(rz::Rotation{radians(f * PI / 2)});
         leftEncoder.set(radians(f * PI / 2));
     });
     expectPose(odometry.pose(), 1.0, 1.0, PI / 2);
+}
+
+TEST_F(OdometryTest, HeadingIsThePosesRotation) {
+    rz::TwoEncoderOdometry odometry{left, right, {.trackWidth = TRACK_WIDTH}};
+    const double arc = HALF_TRACK * 1.5 * PI;  // three quarters of a turn counterclockwise
+    move([&](double f) {
+        leftEncoder.set(radians(-f * arc));
+        rightEncoder.set(radians(f * arc));
+    });
+    EXPECT_NEAR(odometry.heading().get().Theta().in(radians), -PI / 2, 1e-9);
+}
+
+TEST_F(OdometryTest, DistanceCountsForwardTravel) {
+    rz::TwoEncoderOdometry odometry{left, right, {.trackWidth = TRACK_WIDTH}};
+    move([&](double f) {
+        leftEncoder.set(radians(-f * 0.5));
+        rightEncoder.set(radians(-f * 0.5));
+    });
+    EXPECT_NEAR(odometry.distance().get().in(meters), -0.5, 1e-9);
 }
 
 TEST_F(OdometryTest, SetPoseMovesFromThere) {

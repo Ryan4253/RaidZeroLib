@@ -41,10 +41,7 @@ class MotorDevice final : public Device, public Motor {
         [[nodiscard]] bool connected() const override { return motor.deviceConnected(); }
 
       protected:
-        [[nodiscard]] Angle raw() const override {
-            motor.refresh();
-            return motor.position;
-        }
+        [[nodiscard]] Angle raw() const override { return motor.position; }
         [[nodiscard]] std::uint32_t epoch() const override { return motor.deviceEpoch(); }
 
       private:
@@ -57,10 +54,7 @@ class MotorDevice final : public Device, public Motor {
         [[nodiscard]] bool connected() const override { return motor.deviceConnected(); }
 
       protected:
-        [[nodiscard]] AngularVelocity raw() const override {
-            motor.refresh();
-            return motor.speed;
-        }
+        [[nodiscard]] AngularVelocity raw() const override { return motor.speed; }
         [[nodiscard]] std::uint32_t epoch() const override { return motor.deviceEpoch(); }
 
       private:

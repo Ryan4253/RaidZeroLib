@@ -14,10 +14,7 @@ constexpr Direction V5_POSITIVE = Direction::Clockwise;
 
 RotationSensor::RotationSensor(std::uint8_t port, Config config) : Device(port, "RotationSensor"), config(config) {}
 
-Angle RotationSensor::raw() const {
-    refresh();
-    return position;
-}
+Angle RotationSensor::raw() const { return position; }
 
 bool RotationSensor::poll() {
     const std::int32_t centidegrees = pros::c::rotation_get_position(port());

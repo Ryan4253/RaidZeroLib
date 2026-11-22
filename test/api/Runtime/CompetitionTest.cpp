@@ -22,7 +22,7 @@ class CompetitionTest : public ::testing::Test {
 
     rz::Task<> ticks(int count) {
         for (int i = 0; i < count; ++i) {
-            co_await rz::nextTick();
+            co_await rz::estimatorsUpdated();
         }
     }
 

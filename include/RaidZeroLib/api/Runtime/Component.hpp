@@ -1,6 +1,4 @@
 #pragma once
-#include <functional>
-#include <span>
 #include <string_view>
 
 #include "RaidZeroLib/api/Runtime/Task.hpp"
@@ -8,10 +6,17 @@
 namespace rz {
 
 /**
- * @brief Anything with a per-tick loop: mechanisms, estimators.
+ * @brief Anything with a loop that runs for the whole program: devices, estimators, mechanisms, loggers.
  *
- * Every component is passed to `rz::start`, which runs its loop for the whole program, across all competition
- * modes. Constructing a component and not passing it is an error at startup.
+ * Constructing a component registers it; `rz::robot` runs every registered component's loop, across all
+ * competition modes, so nothing needs to be listed. The loop chooses which tick stage it waits on
+ * (`tickStarted()`, `sensorsUpdated()`, `estimatorsUpdated()`, `componentsUpdated()`), which orders it against
+ * the other kinds of component.
+ *
+ * Components waiting on the same stage run in construction order, as long as each waits on that stage once per
+ * tick. Something a component depends on is passed to its constructor, so it is constructed, and runs, first.
+ * Globals in different files are constructed in an unspecified order, so components in the same stage that
+ * depend on each other belong in the same file, the dependency first.
  */
 class Component {
   public:
@@ -24,18 +29,19 @@ class Component {
     /// @brief Used in log and error messages.
     [[nodiscard]] std::string_view name() const noexcept { return name_; }
 
-    /// @brief Runs for the whole program; never returns.
-    [[nodiscard]] virtual Task<> loop() = 0;
-
-    /// @brief Throws `std::logic_error` if a constructed component is missing from `components`, or listed twice.
-    static void validate(std::span<const std::reference_wrapper<Component>> components);
+    /// @brief Runs the loop of every component constructed so far, in construction order, until cancelled.
+    /// `rz::robot` runs it; tests without `rz::robot` run it alongside their script.
+    [[nodiscard]] static Task<> runAll();
 
   protected:
     explicit Component(std::string_view name);
 
+    /// @brief Runs for the whole program; never returns.
+    [[nodiscard]] virtual Task<> loop() = 0;
+
   private:
     std::string_view name_;
-    Component* nextComponent = nullptr;  // intrusive list of all components, for validate()
+    Component* nextComponent = nullptr;  // intrusive list of all components, in construction order
 };
 
 }  // namespace rz

@@ -15,7 +15,7 @@ constinit Device* allDevices = nullptr;
 
 }  // namespace
 
-Device::Device(std::uint8_t port, std::string_view kind) : port_(port), kind_(kind), nextDevice(allDevices) {
+Device::Device(std::uint8_t port, std::string_view kind) : Component(kind), port_(port), nextDevice(allDevices) {
     allDevices = this;
 }
 
@@ -28,42 +28,31 @@ Device::~Device() {
     }
 }
 
-bool Device::deviceConnected() const {
-    refresh();
-    return connected_;
-}
-
-std::uint32_t Device::deviceEpoch() const {
-    refresh();
-    return epoch_;
-}
-
-void Device::refresh() const {
-    const std::uint64_t tick = Runtime::globalTickId();
-    if (tick == polledTick) {
-        return;
+Task<> Device::loop() {
+    for (;;) {
+        co_await tickStarted();
+        refresh();
     }
-    polledTick = tick;
+}
 
-    // Polling updates cached readings; that is not an observable change to the device, hence const_cast.
-    auto& self = const_cast<Device&>(*this);
-    const bool ok = self.poll();
+void Device::refresh() {
+    const bool ok = poll();
 
     if (ok && !connected_) {
         const bool reconnect = epoch_ > 0;
         connected_ = true;
         ++epoch_;
-        self.onConnect();
-        self.poll();  // re-read with the configuration applied
+        onConnect();
+        poll();  // re-read with the configuration applied
         if (reconnect) {
-            Log::info("{} on port {} reconnected", kind_, port_);
+            Log::info("{} on port {} reconnected", name(), port_);
         }
     } else if (!ok && connected_) {
         connected_ = false;
-        Log::warn("{} on port {} disconnected", kind_, port_);
+        Log::warn("{} on port {} disconnected", name(), port_);
     } else if (!ok && epoch_ == 0 && !reportedMissing) {
         reportedMissing = true;
-        Log::warn("{} on port {} not detected", kind_, port_);
+        Log::warn("{} on port {} not detected", name(), port_);
     }
 }
 
@@ -72,7 +61,7 @@ void Device::validatePorts() {
         for (const Device* b = a->nextDevice; b != nullptr; b = b->nextDevice) {
             if (a->port_ == b->port_) {
                 throw std::runtime_error(
-                    std::format("port {} is used by both a {} and a {}", a->port_, a->kind_, b->kind_));
+                    std::format("port {} is used by both a {} and a {}", a->port_, a->name(), b->name()));
             }
         }
     }

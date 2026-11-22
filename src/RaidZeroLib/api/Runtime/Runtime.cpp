@@ -78,10 +78,11 @@ void Runtime::tick() {
         config.watchdog->tickStarted();
     }
 
-    resumeStage(TickStage::Sensors);
+    resumeStage(TickStage::TickStarted);
+    resumeStage(TickStage::SensorsUpdated);
     resumeExpiredTimers();
-    resumeStage(TickStage::Estimates);
-    resumeStage(TickStage::Commands);
+    resumeStage(TickStage::EstimatorsUpdated);
+    resumeStage(TickStage::ComponentsUpdated);
 }
 
 void Runtime::resumeStage(TickStage stage) {

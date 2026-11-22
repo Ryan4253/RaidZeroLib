@@ -11,15 +11,9 @@ InertialSensor::InertialSensor(std::uint8_t port) : Device(port, "InertialSensor
 
 bool InertialSensor::connected() const { return deviceConnected() && !isCalibrating; }
 
-bool InertialSensor::calibrating() const {
-    refresh();
-    return isCalibrating;
-}
+bool InertialSensor::calibrating() const { return isCalibrating; }
 
-Angle InertialSensor::raw() const {
-    refresh();
-    return heading;
-}
+Angle InertialSensor::raw() const { return heading; }
 
 bool InertialSensor::poll() {
     const auto status = pros::c::imu_get_status(port());

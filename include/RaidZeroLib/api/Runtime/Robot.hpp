@@ -4,6 +4,7 @@
 
 #include "RaidZeroLib/api/Runtime/Component.hpp"
 #include "RaidZeroLib/api/Runtime/Task.hpp"
+#include "RaidZeroLib/api/Units/Units.hpp"
 
 namespace rz {
 
@@ -13,6 +14,8 @@ struct RobotConfig {
     std::function<Task<>()> autonomous = {};
     std::function<Task<>()> driver = {};
     std::function<Task<>()> disabled = {};
+    /// How long without a tick before `rz::start`'s watchdog ends the program. Zero disables it.
+    Duration watchdogTimeout = au::milli(au::seconds)(100.0);
 };
 
 /**

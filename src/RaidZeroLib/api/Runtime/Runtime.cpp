@@ -74,6 +74,9 @@ void Runtime::tick() {
     now_ = tickStart;
     ++tickCount_;
     ++globalTickId_;
+    if (config.watchdog != nullptr) {
+        config.watchdog->tickStarted();
+    }
 
     resumeStage(TickStage::Sensors);
     resumeExpiredTimers();
@@ -92,7 +95,9 @@ void Runtime::resumeStage(TickStage stage) {
         // Unlink before resuming: the resumed coroutine may cancel other waiters still in `ready`.
         TickAwaiter& awaiter = ready.front();
         ready.pop_front();
-        lastResumed_ = awaiter.location;
+        if (config.watchdog != nullptr) {
+            config.watchdog->resuming(awaiter.location);
+        }
         awaiter.handle.resume();
     }
 }
@@ -111,6 +116,9 @@ void Runtime::resumeExpiredTimers() {
     while (!expired.empty()) {
         SleepAwaiter& awaiter = expired.front();
         expired.pop_front();
+        if (config.watchdog != nullptr) {
+            config.watchdog->resuming(awaiter.location);
+        }
         awaiter.handle.resume();
     }
 }

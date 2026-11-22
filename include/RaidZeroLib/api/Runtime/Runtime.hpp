@@ -8,6 +8,7 @@
 
 #include "RaidZeroLib/api/Runtime/Platform.hpp"
 #include "RaidZeroLib/api/Runtime/Task.hpp"  // also provides corral::detail::IntrusiveList
+#include "RaidZeroLib/api/Runtime/Watchdog.hpp"
 #include "RaidZeroLib/api/Units/Units.hpp"
 
 namespace rz {
@@ -58,10 +59,10 @@ class [[nodiscard("co_await this")]] TickAwaiter : public corral::detail::Intrus
 // unlinks itself when cancelled or destroyed.
 class [[nodiscard("co_await this")]] SleepAwaiter : public corral::detail::IntrusiveListItem<SleepAwaiter> {
   public:
-    explicit SleepAwaiter(Duration duration) noexcept : duration(duration) {}
+    SleepAwaiter(Duration duration, std::source_location location) noexcept : duration(duration), location(location) {}
 
     // Movable only before suspension (combinators like anyOf take awaitables by value).
-    SleepAwaiter(SleepAwaiter && other) noexcept : duration(other.duration) {}
+    SleepAwaiter(SleepAwaiter && other) noexcept : duration(other.duration), location(other.location) {}
     SleepAwaiter(const SleepAwaiter&) = delete;
     SleepAwaiter& operator=(const SleepAwaiter&) = delete;
     SleepAwaiter& operator=(SleepAwaiter&&) = delete;
@@ -77,6 +78,7 @@ class [[nodiscard("co_await this")]] SleepAwaiter : public corral::detail::Intru
   private:
     friend class Runtime;
     Duration duration;
+    std::source_location location;
     Time deadline{};
     std::coroutine_handle<> handle;
 };
@@ -94,6 +96,8 @@ class Runtime {
   public:
     struct Config {
         Duration period = au::milli(au::seconds)(10.0);
+        /// Told about every tick and resume, so another task can detect a stuck loop. Optional.
+        Watchdog* watchdog = nullptr;
     };
 
     explicit Runtime(Platform& platform) : Runtime(platform, Config{}) {}
@@ -127,9 +131,6 @@ class Runtime {
     /// @brief The competition mode field control is in right now.
     [[nodiscard]] CompetitionMode competitionMode() const { return platform.competitionMode(); }
 
-    /// @brief Where the coroutine most recently resumed by a tick stage was waiting. For diagnostics.
-    [[nodiscard]] const std::source_location& lastResumed() const noexcept { return lastResumed_; }
-
   private:
     friend class TickAwaiter;
     friend class SleepAwaiter;
@@ -155,7 +156,6 @@ class Runtime {
     Time now_{};
     Duration dt_{};
     std::uint64_t tickCount_ = 0;
-    std::source_location lastResumed_{};
     bool running = false;
     bool stopRequested = false;
     bool firstTickOfRun = true;
@@ -188,7 +188,10 @@ class Runtime {
 }
 
 /// @brief Resumes at the first tick whose start time is at least `duration` from now.
-[[nodiscard]] inline SleepAwaiter sleepFor(Duration duration) noexcept { return SleepAwaiter{duration}; }
+[[nodiscard]] inline SleepAwaiter sleepFor(Duration duration,
+                                           std::source_location location = std::source_location::current()) noexcept {
+    return SleepAwaiter{duration, location};
+}
 
 /// @brief Waits until `pred()` is true, checking once per tick after estimates. Returns at once if already true.
 template <std::predicate P>

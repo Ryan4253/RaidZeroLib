@@ -5,10 +5,11 @@
 #include <string>
 #include <vector>
 
-#include "RaidZeroLib/api/Chassis/Chassis.hpp"
+#include "RaidZeroLib/api/Chassis/SkidSteerChassis.hpp"
 #include "RaidZeroLib/api/Hardware/Device.hpp"
 #include "RaidZeroLib/api/Runtime/Robot.hpp"
 #include "RaidZeroLib/api/Runtime/Runtime.hpp"
+#include "RaidZeroLib/impl/Simulation/Hardware/SimulationMotor.hpp"
 #include "RaidZeroLib/impl/Simulation/Runtime/SimulationPlatform.hpp"
 
 namespace {
@@ -56,16 +57,6 @@ class LoggingDevice final : public rz::Device {
         return true;
     }
     std::vector<std::string>& log;
-};
-
-class RecordingChassis final : public rz::Chassis<int> {
-  public:
-    RecordingChassis() : Chassis("RecordingChassis") {}
-    std::vector<std::string> log;
-
-  protected:
-    void apply(const int& command) override { log.push_back(std::to_string(command)); }
-    void stop() override { log.push_back("stop"); }
 };
 
 class RobotTest : public ::testing::Test {
@@ -135,19 +126,27 @@ TEST_F(RobotTest, DuplicatePortsAreAnError) {
     EXPECT_THROW(runtime.run(rz::robot({})), std::runtime_error);
 }
 
-TEST_F(RobotTest, NeverEndingActionInAModeStopsWithTheMode) {
-    RecordingChassis chassis;
+TEST_F(RobotTest, NeverEndingMotionInAModeStopsWithTheMode) {
+    rz::SimulationMotor left;
+    rz::SimulationMotor right;
+    rz::SkidSteerChassis chassis{left, right};
+    double duringDriver = 0.0;
     platform.setCompetitionMode(CompetitionMode::Driver);
     runWith({.driver = [&]() -> rz::Task<> {
-                // like driver control: a command from the joystick every tick, never done
-                co_await chassis.run([]() -> std::optional<int> { return 5; });
+                // like driver control: drives every tick, never done
+                rz::SkidSteerChassis::Lease drive = chassis.take();
+                for (;;) {
+                    drive.apply({.left = au::volts(5.0), .right = au::volts(5.0)});
+                    co_await rz::estimatorsUpdated();
+                }
             }},
             [&]() -> rz::Task<> {
                 co_await ticks(2);
+                duringDriver = left.appliedVoltage().in(au::volts);
                 platform.setCompetitionMode(CompetitionMode::Disabled);
                 co_await ticks(2);
             });
-    ASSERT_GE(chassis.log.size(), 2u);
-    EXPECT_EQ(chassis.log.front(), "5");
-    EXPECT_EQ(chassis.log.back(), "stop");
+    EXPECT_DOUBLE_EQ(duringDriver, 5.0);
+    EXPECT_DOUBLE_EQ(left.appliedVoltage().in(au::volts), 0.0);
+    EXPECT_DOUBLE_EQ(right.appliedVoltage().in(au::volts), 0.0);
 }

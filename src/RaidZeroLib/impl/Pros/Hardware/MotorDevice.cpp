@@ -23,13 +23,18 @@ pros::motor_gearset_e_t toGearset(MotorDevice::Cartridge cartridge) {
 
 constexpr double MAX_MILLIVOLTS = 12000.0;
 
+// The way a V5 motor's output shaft turns for a positive command when it is not reversed in PROS.
+constexpr Direction V5_POSITIVE = Direction::Clockwise;
+
+double sign(MotorDevice::Config config) { return config.positive == V5_POSITIVE ? 1.0 : -1.0; }
+
 }  // namespace
 
 MotorDevice::MotorDevice(std::uint8_t port, Config config) : Device(port, "MotorDevice"), config(config) {}
 
 void MotorDevice::setVoltage(Voltage voltage) {
-    const double sign = config.reversed ? -1.0 : 1.0;
-    const double millivolts = std::clamp(sign * voltage.in(au::milli(au::volts)), -MAX_MILLIVOLTS, MAX_MILLIVOLTS);
+    const double millivolts =
+        std::clamp(sign(config) * voltage.in(au::milli(au::volts)), -MAX_MILLIVOLTS, MAX_MILLIVOLTS);
     pros::c::motor_move_voltage(static_cast<std::int8_t>(port()), static_cast<std::int32_t>(std::lround(millivolts)));
 }
 
@@ -40,9 +45,8 @@ bool MotorDevice::poll() {
     if (std::isinf(degrees) || std::isinf(rpm)) {
         return false;
     }
-    const double sign = config.reversed ? -1.0 : 1.0;
-    position = au::degrees(sign * degrees);
-    speed = (au::revolutions / au::minute)(sign * rpm);
+    position = au::degrees(sign(config) * degrees);
+    speed = (au::revolutions / au::minute)(sign(config) * rpm);
     return true;
 }
 

@@ -1,5 +1,6 @@
 #pragma once
 #include "RaidZeroLib/api/Hardware/Device.hpp"
+#include "RaidZeroLib/api/Hardware/Direction.hpp"
 #include "RaidZeroLib/api/Hardware/Motor.hpp"
 #include "RaidZeroLib/api/Hardware/Sensor.hpp"
 #include "RaidZeroLib/api/Units/Units.hpp"
@@ -17,7 +18,8 @@ class MotorDevice final : public Device, public Motor {
 
     struct Config {
         Cartridge cartridge = Cartridge::Green;
-        bool reversed = false;
+        /// The way the output shaft turns for a positive voltage, and the way the encoder counts up.
+        Direction positive = Direction::Counterclockwise;
     };
 
     explicit MotorDevice(std::uint8_t port) : MotorDevice(port, Config{}) {}

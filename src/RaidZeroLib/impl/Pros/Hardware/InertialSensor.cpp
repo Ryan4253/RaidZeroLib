@@ -7,7 +7,7 @@
 
 namespace rz {
 
-InertialSensor::InertialSensor(std::uint8_t port, Config config) : Device(port, "InertialSensor"), config(config) {}
+InertialSensor::InertialSensor(std::uint8_t port) : Device(port, "InertialSensor") {}
 
 bool InertialSensor::connected() const { return deviceConnected() && !isCalibrating; }
 
@@ -35,8 +35,7 @@ bool InertialSensor::poll() {
     if (std::isinf(degreesClockwise)) {
         return false;
     }
-    const double sign = config.reversed ? 1.0 : -1.0;  // the IMU reports clockwise-positive
-    heading = au::degrees(sign * degreesClockwise);
+    heading = au::degrees(-degreesClockwise);
     return true;
 }
 

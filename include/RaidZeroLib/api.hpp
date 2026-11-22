@@ -1,6 +1,9 @@
 #pragma once
 
 #include "RaidZeroLib/ThirdParty/au/au.hpp"
+#include "RaidZeroLib/api/Control/MotorFeedforward.hpp"
+#include "RaidZeroLib/api/Control/Pid.hpp"
+#include "RaidZeroLib/api/Control/Settled.hpp"
 #include "RaidZeroLib/api/Geometry/Point.hpp"
 #include "RaidZeroLib/api/Geometry/Pose.hpp"
 #include "RaidZeroLib/api/Geometry/Rotation.hpp"

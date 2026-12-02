@@ -9,6 +9,7 @@ cmake = "*"
 make = "*"
 gcovr = "8.*"
 clang-format = "14.0.6.*"
+# docs/doxygen/DoxygenLayout.xml is written for this version
 doxygen = "1.18.0.*"
 
 [tasks]
@@ -30,3 +31,5 @@ gcovr --gcov-ignore-errors=no_working_dir_found --filter src/RaidZeroLib/ --filt
 """, depends-on = ["test"] }
 
 check = { description = "What the Test and Lint workflows run: test, lint, coverage", depends-on = ["test", "lint", "coverage"] }
+
+docs = { description = "Build the documentation into website/", cmd = "rm -rf website && doxygen docs/doxygen/Doxyfile" }

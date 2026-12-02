@@ -1,0 +1,34 @@
+/**
+@defgroup Runtime Runtime
+@brief The tick loop and its stages, components, competition modes and `rz::start`: how robot code runs, on the V5 brain or in tests.
+
+@defgroup Hardware Hardware
+@brief Motors, sensors, devices and the controller: the interfaces, their V5 implementations and simulated ones for tests.
+
+@defgroup Odometry Odometry
+@brief Tracking the robot's position and heading from encoders and an inertial sensor.
+
+@defgroup Chassis Chassis
+@brief The skid-steer drivetrain and driver control.
+
+@defgroup Motion Motion
+@brief Autonomous motions that drive the chassis with feedback.
+
+@defgroup Control Control
+@brief Feedback and feedforward building blocks: PID, motor feedforward, settling.
+
+@defgroup Geometry Geometry
+@brief Points, poses, rotations, transforms and twists.
+
+@defgroup Pathing Pathing
+@brief Parametric paths (cubic Bézier curves) and discretised paths.
+
+@defgroup Units Units
+@brief The quantity types used throughout, built on Au.
+
+@defgroup Logging Logging
+@brief Log messages.
+
+@defgroup Utility Utility
+@brief Math helpers.
+*/

@@ -28,7 +28,7 @@ docs/doxygen/xml
 docs/doxygen/latex
 docs/doxygen/__pycache__
 website/
-.pyc
+*.pyc
 
 # pixi environment
 .pixi/*

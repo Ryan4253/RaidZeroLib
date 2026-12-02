@@ -39,7 +39,7 @@ jobs:
 
       - name: Cache Arm GNU Toolchain
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/arm-gnu-toolchain
           key: arm-gnu-toolchain-${{ steps.toolchain.outputs.version }}

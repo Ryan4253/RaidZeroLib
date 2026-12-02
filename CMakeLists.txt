@@ -26,16 +26,16 @@ file(GLOB_RECURSE RZ_API_SOURCES CONFIGURE_DEPENDS
 add_library(rz_api STATIC ${RZ_API_SOURCES})
 target_include_directories(rz_api PUBLIC ${CMAKE_SOURCE_DIR}/include)
 target_compile_options(rz_api PUBLIC
-    -Wall -Wextra -Wshadow=local -Werror=shadow=local -Wnull-dereference -Wno-psabi -g -O0)
+    -Wall -Wextra -Werror -Wshadow=local -Wnull-dereference -Wno-psabi -g -O0)
+# Every test run checks memory errors, leaks and undefined behaviour, and stops at the first one.
+set(RZ_SANITIZERS -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+target_compile_options(rz_api PUBLIC ${RZ_SANITIZERS})
+target_link_options(rz_api PUBLIC ${RZ_SANITIZERS})
 if(RZ_COVERAGE)
     target_compile_options(rz_api PUBLIC -fprofile-arcs -ftest-coverage)
     target_link_options(rz_api PUBLIC -fprofile-arcs -ftest-coverage)
 endif()
 
-enable_testing()
 file(GLOB_RECURSE RZ_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/test/*.cpp)
 add_executable(rz_tests ${RZ_TEST_SOURCES})
 target_link_libraries(rz_tests PRIVATE rz_api GTest::gtest_main)
-
-include(GoogleTest)
-gtest_discover_tests(rz_tests)

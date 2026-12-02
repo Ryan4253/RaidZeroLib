@@ -12,7 +12,7 @@ BINDIR=$(ROOT)/bin
 SRCDIR=$(ROOT)/src
 INCDIR=$(ROOT)/include
 
-WARNFLAGS+=
+WARNFLAGS+=-Wall -Wextra -Werror -Wshadow=local -Wnull-dereference
 EXTRA_CFLAGS=
 EXTRA_CXXFLAGS=
 

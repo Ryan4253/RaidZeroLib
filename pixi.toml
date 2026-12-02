@@ -1,0 +1,32 @@
+[workspace]
+name = "RaidZeroLib"
+channels = ["https://prefix.dev/conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+gxx = "15.*"
+cmake = "*"
+make = "*"
+gcovr = "8.*"
+clang-format = "14.0.6.*"
+doxygen = "1.18.0.*"
+
+[tasks]
+test = { description = "Host build and tests, with address and undefined-behaviour sanitizers", cmd = """
+cmake -S . -B build && cmake --build build -j && find build -name '*.gcda' -delete && ./build/rz_tests
+""", env = { ASAN_OPTIONS = "detect_stack_use_after_return=1", UBSAN_OPTIONS = "print_stacktrace=1" } }
+
+format = { description = "Format the library and tests", cmd = """
+clang-format -i $(git ls-files 'include/RaidZeroLib/*.hpp' 'src/RaidZeroLib/*.cpp' 'test/*.cpp' ':!:include/RaidZeroLib/ThirdParty/*')
+""" }
+
+lint = { description = "Fail if anything is not formatted", cmd = """
+clang-format --dry-run -Werror $(git ls-files 'include/RaidZeroLib/*.hpp' 'src/RaidZeroLib/*.cpp' 'test/*.cpp' ':!:include/RaidZeroLib/ThirdParty/*')
+""" }
+
+# Ignored errors come from objects of deleted sources left in an existing build/.
+coverage = { description = "Runs test, then reports which lines the tests ran", cmd = """
+gcovr --gcov-ignore-errors=no_working_dir_found --filter src/RaidZeroLib/ --filter include/RaidZeroLib/ --exclude include/RaidZeroLib/ThirdParty/ --txt-summary --cobertura build/coverage.xml build
+""", depends-on = ["test"] }
+
+check = { description = "What the Test and Lint workflows run: test, lint, coverage", depends-on = ["test", "lint", "coverage"] }

@@ -1,67 +1,32 @@
 name: Test
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   Test:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Cancel Previous Runs
-        uses: styfle/cancel-workflow-action@0.6.0
+      - uses: prefix-dev/setup-pixi@v0.9.6
         with:
-          access_token: ${{ secrets.DOCS_TOKEN }}
+          cache: true
 
-      - name: Install Dependencies
-        run: |
-          sudo apt install build-essential
-          sudo apt install git
-          sudo apt install cmake
-          sudo apt install clang-format
-          sudo apt install valgrind
-          sudo apt install cppcheck
-          sudo apt install lcov
-          
-      - name: Build
-        run: |
-          cmake -S . -B build
-          cmake --build build -j
+      - name: Build and Test
+        run: pixi run test
 
-      - name: Test
-        working-directory: build
-        run: ./rz_tests
-
-      - name: Valgrind
-        working-directory: build
-        run: valgrind --tool=memcheck --leak-check=full --leak-resolution=med --show-leak-kinds=all --undef-value-errors=yes --track-origins=yes  --error-exitcode=1 --show-reachable=no ./rz_tests
-
-      - name: Cppcheck
-        working-directory: .
-        run: cppcheck --enable=all --suppress=missingInclude --suppress=missingIncludeSystem --suppress=unmatchedSuppression --suppress=unusedFunction --suppress='*:include/RaidZeroLib/ThirdParty/*' --suppress='*:include/pros/*' --config-exclude=include/RaidZeroLib/ThirdParty --config-exclude=include/pros --error-exitcode=1 -I include src/RaidZeroLib
-
-      - name: Formatting Check
-        uses: DoozyX/clang-format-lint-action@v0.16.2
-        with:
-          clangFormatVersion: 14
-          style: file
-          source: 'include/RaidZeroLib src/RaidZeroLib test'
-          exclude: 'include/RaidZeroLib/ThirdParty'
-
-      - name: Collect Coverage
-        working-directory: build
-        run: |
-          lcov --directory . --capture --output-file coverage.info
-          lcov --remove coverage.info '/usr/*' --output-file coverage.info
-          lcov --remove coverage.info '*/build/_deps/*' --output-file coverage.info
-          lcov --remove coverage.info '*/include/RaidZeroLib/ThirdParty/*' --output-file coverage.info
-          lcov --remove coverage.info '*/test/*' --output-file coverage.info
-          lcov --list coverage.info
+      - name: Coverage
+        run: pixi run coverage
 
       - name: Upload Coverage
-        uses: codecov/codecov-action@v3
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-          fail_ci_if_error: true
-          files: ./build/coverage.info
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: build/coverage.xml

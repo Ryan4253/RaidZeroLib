@@ -29,3 +29,7 @@ docs/doxygen/latex
 docs/doxygen/__pycache__
 website/
 .pyc
+
+# pixi environment
+.pixi/*
+!.pixi/config.toml

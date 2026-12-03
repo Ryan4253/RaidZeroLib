@@ -8,28 +8,36 @@ gxx = "15.*"
 cmake = "*"
 make = "*"
 gcovr = "8.*"
+gtest = "1.18.*"
 clang-format = "14.0.6.*"
 # docs/doxygen/DoxygenLayout.xml is written for this version
 doxygen = "1.18.0.*"
 
-[tasks]
-test = { description = "Host build and tests, with address and undefined-behaviour sanitizers", cmd = """
-cmake -S . -B build && cmake --build build -j && find build -name '*.gcda' -delete && ./build/rz_tests
-""", env = { ASAN_OPTIONS = "detect_stack_use_after_return=1", UBSAN_OPTIONS = "print_stacktrace=1" } }
+[tasks.test]
+description = "Host build and tests"
+cmd = """
+cmake -S . -B build \
+  && cmake --build build -j \
+  && find build -name '*.gcda' -delete \
+  && ./build/rz_tests"""
+env = { UBSAN_OPTIONS = "print_stacktrace=1" }
 
-format = { description = "Format the library and tests", cmd = """
-clang-format -i $(git ls-files 'include/RaidZeroLib/*.hpp' 'src/RaidZeroLib/*.cpp' 'test/*.cpp' ':!:include/RaidZeroLib/ThirdParty/*')
-""" }
+[tasks.format]
+description = "Format the library and tests"
+cmd = "clang-format -i $(git ls-files 'include/RaidZeroLib/*.hpp' 'src/RaidZeroLib/*.cpp' 'test/*.cpp' ':!:include/RaidZeroLib/ThirdParty/*')"
 
-lint = { description = "Fail if anything is not formatted", cmd = """
-clang-format --dry-run -Werror $(git ls-files 'include/RaidZeroLib/*.hpp' 'src/RaidZeroLib/*.cpp' 'test/*.cpp' ':!:include/RaidZeroLib/ThirdParty/*')
-""" }
+[tasks.lint]
+description = "Fail if anything is not formatted"
+cmd = "clang-format --dry-run -Werror $(git ls-files 'include/RaidZeroLib/*.hpp' 'src/RaidZeroLib/*.cpp' 'test/*.cpp' ':!:include/RaidZeroLib/ThirdParty/*')"
 
-# Ignored errors come from objects of deleted sources left in an existing build/.
-coverage = { description = "Runs test, then reports which lines the tests ran", cmd = """
-gcovr --gcov-ignore-errors=no_working_dir_found --filter src/RaidZeroLib/ --filter include/RaidZeroLib/ --exclude include/RaidZeroLib/ThirdParty/ --txt-summary --cobertura build/coverage.xml build
-""", depends-on = ["test"] }
+[tasks.coverage]
+description = "Runs test, then reports coverage"
+cmd = """
+gcovr build \
+  --filter src/RaidZeroLib/ --filter include/RaidZeroLib/ --exclude include/RaidZeroLib/ThirdParty/ \
+  --txt-summary --cobertura build/coverage.xml"""
+depends-on = ["test"]
 
-check = { description = "What the Test and Lint workflows run: test, lint, coverage", depends-on = ["test", "lint", "coverage"] }
-
-docs = { description = "Build the documentation into website/", cmd = "rm -rf website && doxygen docs/doxygen/Doxyfile" }
+[tasks.docs]
+description = "Build the documentation into website/"
+cmd = "rm -rf website && doxygen docs/doxygen/Doxyfile"

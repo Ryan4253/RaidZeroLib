@@ -4,6 +4,5 @@
 
 ## Checklist
 
-- [ ] `pixi run check` passes
 - [ ] New or changed public API has doc comments
-- [ ] Tests cover new behaviour
+- [ ] Tests cover new behavior

@@ -14,8 +14,9 @@ Two separate setups, by what they are for:
 ## Commands
 
 ```sh
-pixi run test     # host build and tests, with address and undefined-behaviour sanitizers: the quick loop
-pixi run check    # what the Test and Lint workflows run: test, lint (format check), coverage. Run it before a pull request.
+pixi run test     # host build and tests, with address and undefined-behavior sanitizers: the quick loop
+pixi run lint     # fails if anything is not formatted
+pixi run coverage # runs the tests, then reports which lines they ran
 pixi run format   # formats the library and tests
 pixi run docs     # builds the documentation into website/
 make              # builds the V5 program (pros make works too); needs PROS

@@ -1,27 +1,12 @@
-codecov:
-  require_ci_to_pass: yes
-  notify:
-    wait_for_ci: yes
-
 coverage:
-  precision: 2
-  round: nearest
-  range: "50...70"
-
   status:
     project:
       default:
         target: 80%
-        if_ci_failed: error
-    patch:
-      default:
-          target: 0%
-    changes: no
+    patch: off
 
 comment:
   layout: "header, diff"
-  behavior: default
-  require_changes: no
 
 github_checks:
   annotations: false

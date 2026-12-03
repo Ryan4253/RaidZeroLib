@@ -1,34 +1,18 @@
-# Cmake
+# Host build (CMake)
 build/
 
-# Compiled Object files
-*.o
-*.obj
-
-# Executables
-*.bin
-*.elf
-
-# PROS
+# V5 build (PROS)
 bin/
+.d/
+*.zip
+
+# Editor and clangd
 .vscode/
 .cache/
 compile_commands.json
-temp.log
-temp.errors
-*.ini
-.d/
-
-# Template
-*.zip
 
 # Docs
-docs/doxygen/html
-docs/doxygen/xml
-docs/doxygen/latex
-docs/doxygen/__pycache__
 website/
-*.pyc
 
 # pixi environment
 .pixi/*

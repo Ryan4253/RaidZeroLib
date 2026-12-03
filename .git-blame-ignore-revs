@@ -1,5 +1,5 @@
-# Formatting-only commits, skipped by `git blame` (enable locally with:
-#   git config blame.ignoreRevsFile .git-blame-ignore-revs)
+# Formatting-only commits so they are skipped by `git blame` on GitHub.
+# Enable locally with `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 # Switch clang-format to a short Google-based style
-11393b863544728740ede8df1725d1804588bf24
+261e91ac211b617a632957421ff2fc5a5becf941

@@ -80,4 +80,7 @@ jobs:
         if: github.ref_type == 'tag'
         uses: LemLib/pros-depot@v0.1.0-beta.1
         with:
+          # Hotfix: the action does not fill these in despite the docs
+          repo: ${{ github.repository }}
+          source-repo: ${{ github.repository }}
           readable-json: true

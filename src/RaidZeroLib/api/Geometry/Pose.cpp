@@ -39,7 +39,7 @@ Pose Pose::exp(const Twist& rhs) const noexcept {
 
     double s, c;
     if (au::abs(dtheta) < au::radians(1e-9)) {
-        s = 1.0 - 1.0 / 6.0 * dtheta.in(au::radian)*dtheta.in(au::radian);
+        s = 1.0 - 1.0 / 6.0 * dtheta.in(au::radian) * dtheta.in(au::radian);
         c = 0.5 * dtheta.in(au::radian);
     } else {
         s = sinTheta / dtheta.in(au::radian);
@@ -58,7 +58,7 @@ Twist Pose::log(const Pose& rhs) const noexcept {
 
     const double a = std::invoke([&dtheta, &halfDtheta]() {
         if (au::abs(dtheta) < au::radians(1e-9)) {
-            return 1.0 - (dtheta.in(au::radians)*dtheta.in(au::radians)) / 12.0;
+            return 1.0 - (dtheta.in(au::radians) * dtheta.in(au::radians)) / 12.0;
         } else {
             return halfDtheta.in(au::radian) / au::tan(halfDtheta);
         }

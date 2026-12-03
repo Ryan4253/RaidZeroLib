@@ -6,9 +6,7 @@
 
 namespace {
 template <class A, class B>
-concept Addable = requires(A a, B b) {
-    a + b;
-};
+concept Addable = requires(A a, B b) { a + b; };
 }  // namespace
 
 // Points and spans of time follow time_point/duration rules.

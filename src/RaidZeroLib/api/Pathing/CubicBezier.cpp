@@ -18,7 +18,7 @@ Point CubicBezier::Knot::getForwardControl() const noexcept { return getPoint() 
 Point CubicBezier::Knot::getBackwardControl() const noexcept { return getPoint() - Point(magnitude, Rotation(theta)); }
 
 CubicBezier::CubicBezier(const Knot& start, const Knot& end) noexcept
-    : c0(start.getPoint()), c1(start.getForwardControl()), c2(end.getBackwardControl()), c3(end.getPoint()){};
+    : c0(start.getPoint()), c1(start.getForwardControl()), c2(end.getBackwardControl()), c3(end.getPoint()) {};
 
 Point CubicBezier::getPoint(double t) const noexcept {
     // clang-format off

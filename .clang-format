@@ -1,8 +1,7 @@
----
 BasedOnStyle: Google
 IndentWidth: 4
 AccessModifierOffset: -2
 ColumnLimit: 120
 DerivePointerAlignment: false
 PointerAlignment: Left
-...
+InsertNewlineAtEOF: true

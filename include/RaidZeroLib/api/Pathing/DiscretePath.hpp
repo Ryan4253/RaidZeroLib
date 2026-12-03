@@ -52,9 +52,9 @@ class DiscretePath {
      * @note This constructor is disabled for `Range = DiscretePath` to avoid hijacking copy/move.
      */
     template <std::ranges::input_range Range>
-    requires(!std::same_as<std::remove_cvref_t<Range>, DiscretePath> &&
-             std::convertible_to<std::ranges::range_reference_t<Range>, Point>) explicit DiscretePath(Range&& range)
-        : path(std::ranges::begin(range), std::ranges::end(range)) {
+        requires(!std::same_as<std::remove_cvref_t<Range>, DiscretePath> &&
+                 std::convertible_to<std::ranges::range_reference_t<Range>, Point>)
+    explicit DiscretePath(Range&& range) : path(std::ranges::begin(range), std::ranges::end(range)) {
         assert(!path.empty() && "DiscretePath cannot be empty");
     }
 

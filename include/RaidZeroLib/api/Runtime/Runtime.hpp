@@ -35,7 +35,7 @@ class [[nodiscard("co_await this")]] TickAwaiter : public corral::detail::Intrus
     TickAwaiter(TickStage stage, std::source_location location) noexcept : stage(stage), location(location) {}
 
     // Movable only before suspension (combinators like anyOf take awaitables by value).
-    TickAwaiter(TickAwaiter && other) noexcept : stage(other.stage), location(other.location) {}
+    TickAwaiter(TickAwaiter&& other) noexcept : stage(other.stage), location(other.location) {}
     TickAwaiter(const TickAwaiter&) = delete;
     TickAwaiter& operator=(const TickAwaiter&) = delete;
     TickAwaiter& operator=(TickAwaiter&&) = delete;
@@ -63,7 +63,7 @@ class [[nodiscard("co_await this")]] SleepAwaiter : public corral::detail::Intru
     SleepAwaiter(Duration duration, std::source_location location) noexcept : duration(duration), location(location) {}
 
     // Movable only before suspension (combinators like anyOf take awaitables by value).
-    SleepAwaiter(SleepAwaiter && other) noexcept : duration(other.duration), location(other.location) {}
+    SleepAwaiter(SleepAwaiter&& other) noexcept : duration(other.duration), location(other.location) {}
     SleepAwaiter(const SleepAwaiter&) = delete;
     SleepAwaiter& operator=(const SleepAwaiter&) = delete;
     SleepAwaiter& operator=(SleepAwaiter&&) = delete;

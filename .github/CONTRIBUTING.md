@@ -24,3 +24,14 @@ make              # builds the V5 program (pros make works too); needs PROS
 
 Every warning is an error, on the host and the V5 build. CI also builds a program against the PROS template
 (`src/main.cpp`) in a new project on the latest kernel, as a team would.
+
+## Releasing
+
+Push a version tag. CI builds the template with that version, tests it, and attaches it to a GitHub release.
+
+```sh
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+A tag with a suffix, like `v1.2.0-beta.1`, makes a prerelease, which goes to the beta depot instead of the stable one.

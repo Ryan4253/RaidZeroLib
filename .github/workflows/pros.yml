@@ -1,0 +1,83 @@
+name: PROS Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  Build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Latest PROS CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo purduesigbots/pros-cli --pattern '*-lin-64bit.zip' --output pros-cli.zip
+          unzip -q pros-cli.zip -d ~/pros-cli
+          chmod +x ~/pros-cli/pros ~/pros-cli/intercept-*
+          rm pros-cli.zip
+          echo "$HOME/pros-cli" >> "$GITHUB_PATH"
+
+      - name: Find Latest PROS Toolchain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/purduesigbots/toolchain/releases/latest --jq .tag_name)
+          # PROS tags toolchain releases like 14.3.1 or 14.3.rel1. Arm publishes them as 14.3.rel1.
+          echo "ARM_VERSION=$(echo "$tag" | sed -E 's/\.(rel)?([0-9]+)$/.rel\2/')" >> "$GITHUB_ENV"
+          echo "$HOME/arm-gnu-toolchain/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: ~/arm-gnu-toolchain
+          key: arm-gnu-toolchain-${{ env.ARM_VERSION }}
+
+      - name: Install Arm GNU Toolchain
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/arm-gnu-toolchain
+          url="https://developer.arm.com/-/media/Files/downloads/gnu/$ARM_VERSION/binrel"
+          curl -sSfL "$url/arm-gnu-toolchain-$ARM_VERSION-x86_64-arm-none-eabi.tar.xz" \
+            | tar xJ -C ~/arm-gnu-toolchain --strip-components=1
+
+      - name: Build Project
+        run: pros make --verbose
+
+      - name: Make Template
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version="VERSION=${GITHUB_REF_NAME#v}"; fi
+          pros make template $version
+
+      - name: Build a Project Using the Template
+        run: |
+          pros conduct fetch RaidZeroLib@*.zip
+          pros conduct new-project verify
+          cd verify
+          pros conduct apply RaidZeroLib
+          cp ../src/main.cpp src/main.cpp
+          pros make
+
+      - name: Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease=--prerelease; fi
+          gh release create "$GITHUB_REF_NAME" RaidZeroLib@*.zip --generate-notes $prerelease
+
+      - name: Update Depot
+        if: github.ref_type == 'tag'
+        uses: LemLib/pros-depot@v0.1.0-beta.1
+        with:
+          readable-json: true

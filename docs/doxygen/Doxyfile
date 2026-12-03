@@ -1,4 +1,3 @@
-# Only the settings that differ from Doxygen's defaults. Run from the repository root: `make docs`.
 PROJECT_NAME           = RaidZeroLib
 PROJECT_BRIEF          = "Coroutine robot framework for VEX V5"
 PROJECT_LOGO           = docs/images/raid_zero.png
@@ -12,7 +11,6 @@ EXTRACT_ALL            = YES
 EXTRACT_STATIC         = YES
 WARN_IF_UNDOCUMENTED   = NO
 
-# Group classes by API area (Hardware, Runtime, ...): each header joins the group named after its folder.
 FILTER_PATTERNS        = *.hpp="sh docs/doxygen/group-by-folder.sh"
 SHOW_NAMESPACES        = NO
 SHOW_FILES             = NO
@@ -22,10 +20,7 @@ OUTPUT_DIRECTORY       = website
 HTML_OUTPUT            = .
 GENERATE_LATEX         = NO
 
-# doxygen-awesome-css, sidebar layout
 GENERATE_TREEVIEW      = YES
-DISABLE_INDEX          = NO
-FULL_SIDEBAR           = NO
 HTML_COLORSTYLE        = LIGHT
 HTML_EXTRA_STYLESHEET  = docs/doxygen/doxygen-awesome-css/doxygen-awesome.css \
                          docs/doxygen/doxygen-awesome-css/doxygen-awesome-sidebar-only.css

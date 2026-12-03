@@ -3,3 +3,6 @@
 
 # Switch clang-format to a short Google-based style
 261e91ac211b617a632957421ff2fc5a5becf941
+
+# Upgrade clang-format to 23 and reformat
+dbe927cd0ca3bfe758ae3584ab22ff7574673616

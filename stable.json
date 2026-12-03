@@ -1,0 +1,22 @@
+[
+  {
+    "metadata": {
+      "location": "https://github.com/RaidZeroLib/RaidZeroLib/releases/download/v0.1.1/RaidZeroLib%400.1.1.zip"
+    },
+    "name": "RaidZeroLib",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "0.1.1"
+  },
+  {
+    "metadata": {
+      "location": "https://github.com/RaidZeroLib/RaidZeroLib/releases/download/v0.1.0/RaidZeroLib%400.1.0.zip"
+    },
+    "name": "RaidZeroLib",
+    "py/object": "pros.conductor.templates.base_template.BaseTemplate",
+    "supported_kernels": "^4.2.3",
+    "target": "v5",
+    "version": "0.1.0"
+  }
+]

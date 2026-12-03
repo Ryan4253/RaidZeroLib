@@ -47,7 +47,7 @@ TEST_F(SimulationMotorTest, PositionIntegratesVelocity) {
         const double elapsed = (rz::now() - start).in(au::seconds);
         EXPECT_NEAR(elapsed, 1.0, 1e-9);
         // at free speed: 10 revolutions per second
-        EXPECT_NEAR(motor.encoder().get().in(au::revolutions)-before, 10.0 * elapsed, 1e-6);
+        EXPECT_NEAR(motor.encoder().get().in(au::revolutions) - before, 10.0 * elapsed, 1e-6);
     };
     runtime.run(task());
 }

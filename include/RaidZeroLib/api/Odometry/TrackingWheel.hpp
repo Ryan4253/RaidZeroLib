@@ -28,7 +28,7 @@ class TrackingWheel final : public Sensor<Length> {
 
   protected:
     [[nodiscard]] Length raw() const override {
-        return encoder.get().in(au::radians)*gears.drivenTurnsPerDrivingTurn() * diameter / 2.0;
+        return encoder.get().in(au::radians) * gears.drivenTurnsPerDrivingTurn() * diameter / 2.0;
     }
 
   private:
